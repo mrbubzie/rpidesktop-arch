@@ -152,7 +152,9 @@ def install_session(root):
         "gui-updater": "usr/bin/gui-updater",
         "rpd-system-upgrade": "usr/bin/rpd-system-upgrade",
         "rpd-system-updates.desktop": "usr/share/applications/rpd-system-updates.desktop",
+        "rpd-keyboard-layout": "usr/bin/rpd-keyboard-layout",
         "rpd-desktop": "usr/bin/rpd-desktop",
+        "lxsession-desktop.conf": "etc/xdg/lxsession/rpd-x/desktop.conf",
         "desktop-items-0.conf": "etc/xdg/pcmanfm/default/desktop-items-0.conf",
         "rpd-screens.desktop": "usr/share/rpd-arch/applications/rpd-screens.desktop",
         "piwiz": "usr/bin/piwiz",
@@ -221,6 +223,7 @@ def install_session(root):
                                       "/usr/share/rpd-wallpaper/raspberry-pi-logo.png"},
         "etc/xdg/pcmanfm/default/pcmanfm.conf": {"x-terminal-emulator": "lxterminal",
                                                 "single_click=0": "single_click=1",
+                                                "big_icon_size=48": "big_icon_size=32",
                                                 "wallpaper_mode=0": "wallpaper_mode=crop\nwallpaper=/usr/share/rpd-wallpaper/sunrise.jpg"},
     }
     for location, edits in replacements.items():

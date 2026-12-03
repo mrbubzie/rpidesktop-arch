@@ -14,7 +14,7 @@ Server = file://$bundle/repo
 CONFIG
 pacman --disable-sandbox-filesystem --config /tmp/pacman-rpd.conf -Syyuu --needed --noconfirm base rpd-arch
 
-for binary in labwc wf-panel-pi pcmanfm rpcc pi-greeter thonny rpicam-hello rpi-connect pi-packages gui-updater rp-bookshelf piclone raspi-config rpd-provision-user rpd-chromium checkupdates rpd-system-upgrade; do
+for binary in labwc wf-panel-pi pcmanfm rpcc pi-greeter thonny rpicam-hello rpi-connect pi-packages gui-updater rp-bookshelf piclone raspi-config rpd-provision-user rpd-chromium checkupdates rpd-system-upgrade lxqt-policykit-agent; do
   command -v "$binary"
 done
 test -r /usr/share/wayland-sessions/rpd-arch.desktop
@@ -25,17 +25,24 @@ for menu in libsmenu.so libnmenu.so; do
   grep -aqF 'rp-pi-menu' "/usr/lib/aarch64-linux-gnu/wf-panel-pi/$menu"
 done
 test -r /usr/share/themes/PiXtrix/gtk-3.0/gtk.css
-test -r /usr/lib/aarch64-linux-gnu/wf-panel-pi/libsmenu.so
+grep -aqF 'More items' /usr/lib/aarch64-linux-gnu/wf-panel-pi/libsmenu.so
+grep -Fxq 'sGtk/FontName=Nunito Sans 10' /etc/xdg/lxsession/rpd-x/desktop.conf
+grep -aqF system-software-update-symbolic /usr/lib/aarch64-linux-gnu/wf-panel-pi/libupdater.so
 test -r /usr/lib/aarch64-linux-gnu/rpcc/librpcc_about.so
 test -r /usr/lib/rpd-compat/libnma.so.0
 test -r /usr/lib/aarch64-linux-gnu/rpcc/librpcc_raindrop.so
 test -r /usr/lib/systemd/user/rpi-connect-wayvnc.service.d/wayland.conf
+test -x /usr/bin/rpd-keyboard-layout
+grep -aqF /usr/bin/rpd-keyboard-layout /usr/lib/aarch64-linux-gnu/rpcc/librpcc_rasputin.so
+test -r /usr/share/X11/xkb/rules/evdev.xml
 test -x /usr/bin/rpd-desktop
 test -r /usr/share/rpd-arch/applications/rpd-screens.desktop
 test -r /etc/xdg/pcmanfm/default/desktop-items-0.conf
+grep -qx 'big_icon_size=32' /etc/xdg/pcmanfm/default/pcmanfm.conf
+grep -qx 'tmargin=56' /etc/xdg/pcmanfm/default/desktop-items-0.conf
 grep -qx 'single_click=1' /etc/xdg/pcmanfm/default/pcmanfm.conf
 panel_config=/etc/xdg/wf-panel-pi/wf-panel-pi.ini
-grep -q '^widgets_left=nmenu ' "$panel_config"
+grep -q '^widgets_left=smenu ' "$panel_config"
 read -ra launchers <<< "$(sed -n 's/^launchers=//p' "$panel_config")"
 test "${#launchers[@]}" -eq 3
 for launcher in "${launchers[@]}"; do

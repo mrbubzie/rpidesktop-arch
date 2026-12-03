@@ -1,6 +1,6 @@
 pkgname=rpd-arch
 pkgver=2026.12.03
-pkgrel=10
+pkgrel=14
 pkgdesc='Raspberry Pi OS Trixie Wayland desktop adapted for Arch Linux ARM'
 arch=('aarch64')
 url='https://github.com/raspberrypi-ui/rpd-metas'
@@ -11,6 +11,8 @@ provides=('pcmanfm' 'rpi-connect' 'thonny' 'rpicam-apps')
 options=('!strip' '!debug')
 makedepends=('boost' 'meson' 'ninja' 'python-yaml' 'python-ply' 'python-jinja' 'python-installer' 'python-build' 'python-wheel' 'pybind11' 'patchelf')
 source=(
+  'https://archive.raspberrypi.com/debian/pool/main/p/pplug-menu/pplug-menu_1.27.tar.xz'
+  'https://archive.raspberrypi.com/debian/pool/main/r/rasputin/rasputin_1.11.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/p/pplug-updater/pplug-updater_1.15.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/w/wf-panel-pi/wf-panel-pi_1.43.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/r/rpcc/rpcc_0.22.tar.xz'
@@ -25,6 +27,8 @@ source=(
 )
 noextract=('thonny-5.0.1-py3-none-any.whl' 'simplejpeg-1.10.1-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl')
 sha256sums=(
+  '90e3e42ef5f7da9ac1229288330dba4d1482e214238d93aa62424cb6a46face9'
+  '433b5e032ecd561d04b5f7095b5ddbd19b2283cebe95364e5411a4b17006969a'
   '176956d4eb612d8f1ce8ae0a254ebdf0c0a7f805f6381718623ee8e80f5d11f0'
   '2cd58de9503bf5b45c8efdcf336dfbb953e79d172dd535e24f359c867fb68301'
   'f9c28f21a4aa11414f499c3094e468b1020a8af8dae1969304e32bf3257cfe78'
@@ -52,8 +56,10 @@ backup=(
 )
 
 prepare() {
+  patch --directory="$srcdir/pplug-menu" --strip=1 < "$startdir/ports/classic-menu-overflow.patch"
   patch --directory="$srcdir/pplug-updater" --strip=1 < "$startdir/ports/arch-updater.patch"
   patch --directory="$srcdir/rpcc" --strip=1 < "$startdir/ports/rpcc-compact.patch"
+  patch --directory="$srcdir/rasputin" --strip=1 < "$startdir/ports/rasputin-wayland-keyboard.patch"
 }
 
 build() {
@@ -73,9 +79,33 @@ build() {
     "$updater_src/updater.cpp" "$srcdir/rpd-updater.o" \
     $(pkg-config --libs gtkmm-3.0 gtk-layer-shell-0) -o "$srcdir/libupdater.so"
 
+  local menu_src="$srcdir/pplug-menu/src"
+  local -a menu_defines=(
+    '-DPACKAGE_DATA_DIR="/usr/share/wf-panel-pi"'
+    '-DPACKAGE_LOCALE_DIR="/usr/share/locale"'
+    '-DPLUGIN_NAME="smenu"'
+    '-DGETTEXT_PACKAGE="wfplug_smenu"'
+    -DUSES_MENUCACHE
+  )
+  local -a menu_objects=()
+  local unit
+  for unit in smenu gtk-launch properties; do
+    cc -std=gnu17 -D_GNU_SOURCE -fPIC $CPPFLAGS $CFLAGS "${menu_defines[@]}" \
+      $(pkg-config --cflags gtk+-3.0 gtk-layer-shell-0 libmenu-cache) -I"$panel_headers" \
+      -c "$menu_src/$unit.c" -o "$srcdir/rpd-menu-$unit.o"
+    menu_objects+=("$srcdir/rpd-menu-$unit.o")
+  done
+  c++ -std=c++17 -D_GNU_SOURCE -fPIC -shared $CPPFLAGS $CXXFLAGS $LDFLAGS "${menu_defines[@]}" \
+    $(pkg-config --cflags gtkmm-3.0 gtk-layer-shell-0 libmenu-cache) -I"$panel_headers" \
+    "$menu_src/smenu.cpp" "${menu_objects[@]}" \
+    $(pkg-config --libs gtkmm-3.0 gtk-layer-shell-0 libmenu-cache) -o "$srcdir/libsmenu.so"
+
   meson setup --wrap-mode=nodownload --prefix=/usr --libdir=lib/aarch64-linux-gnu \
     "$srcdir/rpcc-build" "$srcdir/rpcc"
   meson compile -C "$srcdir/rpcc-build" rpcc
+  meson setup --wrap-mode=nodownload --prefix=/usr --libdir=lib/aarch64-linux-gnu \
+    "$srcdir/rasputin-build" "$srcdir/rasputin"
+  meson compile -C "$srcdir/rasputin-build" rpcc_rasputin
 
   python -c 'import sys; assert sys.version_info[:2] == (3, 14), "Refresh the ARM64 camera wheel pins for this Arch Python version"'
 
@@ -92,8 +122,11 @@ build() {
 
 package() {
   cp -a "$startdir/staged/." "$srcdir/camera-image/." "$pkgdir/"
+  install -m755 "$srcdir/libsmenu.so" "$pkgdir/usr/lib/aarch64-linux-gnu/wf-panel-pi/libsmenu.so"
   install -m755 "$srcdir/libupdater.so" "$pkgdir/usr/lib/aarch64-linux-gnu/wf-panel-pi/libupdater.so"
   install -m755 "$srcdir/rpcc-build/src/rpcc" "$pkgdir/usr/bin/rpcc"
+  install -m755 "$srcdir/rasputin-build/src/librpcc_rasputin.so" \
+    "$pkgdir/usr/lib/aarch64-linux-gnu/rpcc/librpcc_rasputin.so"
   # Raspberry Pi's hotspot dialog is a downstream libnma addition.
   local panel_lib="$pkgdir/usr/lib/aarch64-linux-gnu/wf-panel-pi/libnetman.so"
   local private_lib=/usr/lib/rpd-compat/libnma.so.0

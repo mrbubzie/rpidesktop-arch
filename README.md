@@ -113,20 +113,20 @@ run `rpd-arch-session`.
 
 ## Small screens and desktop upgrades
 
-After installing release 10, sign out and select **Raspberry Pi Desktop** again.
+After installing release 14, sign out and select **Raspberry Pi Desktop** again.
 Use **Preferences → Screens** or `rpcc screens` for labwc outputs. The session
 uses kanshi to apply the profiles saved by the Screens page.
 
 On first login after the update, the session raises old PCManFM monitor
-profiles with a top margin below 48 pixels. Existing icon positions are preserved.
+profiles with a top margin below 56 pixels. Existing icon positions are preserved.
 The desktop, dock and login screen default to Sunrise from the bundled Raspberry
 Pi OS Trixie wallpaper collection. On first login the old Coast default path
 in existing PCManFM profiles is switched to Sunrise. Other wallpaper paths are
 preserved. Browse `/usr/share/rpd-wallpaper` for the rest of the collection.
 Both panel menus use the Raspberry Pi emblem with any GTK icon theme.
-The default taskbar menu now uses the scrollable Raspberry Pi icon grid with
-categories. Existing stock taskbar layouts switch automatically. If you use a
-custom layout, select the icon menu in the taskbar plugin settings.
+The default taskbar uses the classic Raspberry Pi application menu.
+Long categories have up and down page arrows. The stock taskbar layout switches
+back automatically. Custom taskbars can select the classic menu plugin.
 Browser, file manager and terminal launchers use the panel's extensionless
 desktop IDs. PCManFM opens items with a single click or tap. The upgrade also switches
 saved profiles that still have double-click enabled. You can change this in
@@ -148,11 +148,19 @@ If the volume icon is missing or Volume Control keeps waiting, run
 in the desktop session. The network, Bluetooth and audio indicators depend on
 the corresponding services and hardware being available.
 
+## Keyboard layout
+
+Open **Control Centre → Keyboard → Set Layout**. Select a base layout and sign
+out and back in. The picker writes the layout to your user labwc environment
+and clears the previous layout variant. Other keyboard environment settings
+are preserved.
+
 ## System updates
 
 Use **System Updates** in the application menu whenever you want to start a
-full Arch upgrade. The blue panel arrow appears when the periodic update check
-finds pending packages. Use `wfpanelctl updater check` to request an immediate
+full Arch upgrade. The blue panel arrow stays visible and opens the update menu at any time.
+Its tooltip shows when the update check is running or has found pending packages.
+The session uses the LXQt PolicyKit agent for authentication prompts. Use `wfpanelctl updater check` to request an immediate
 check. Checking uses a separate package database and requires the configured
 Arch repositories to be reachable. Installation opens an interactive terminal
 with pacman and uses sudo. The offline desktop bundle itself is updated by
