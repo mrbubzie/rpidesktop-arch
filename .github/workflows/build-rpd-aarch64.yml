@@ -1,0 +1,49 @@
+name: Raspberry Pi Desktop for Arch Linux ARM
+
+on:
+  workflow_dispatch:
+    inputs:
+      arch_mirror:
+        description: HTTPS Arch Linux ARM mirror
+        type: string
+        default: https://ca.us.mirror.archlinuxarm.org
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    env:
+      ARCH_IMAGE: menci/archlinuxarm:base
+      ARCH_MIRROR: ${{ inputs.arch_mirror }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build packages and offline repository
+        run: |
+          test "$(uname -m)" = aarch64
+          mkdir output
+          docker pull --platform linux/arm64 "$ARCH_IMAGE"
+          docker run --rm --platform linux/arm64 \
+            -e ARCH_MIRROR -v "$PWD:/kit:ro" -v "$PWD/output:/output" \
+            "$ARCH_IMAGE" /bin/bash /kit/build-in-container.sh /output
+
+      - name: Verify installation without networking
+        run: |
+          docker run --rm --network none --platform linux/arm64 \
+            -v "$PWD:/kit:ro" -v "$PWD/output:/output:ro" \
+            "$ARCH_IMAGE" /bin/bash /kit/verify-offline.sh /output/rpd-arch-offline
+
+      - name: Pack the verified repository
+        run: |
+          tar -C output -cf - rpd-arch-offline | zstd -T0 -3 -o rpd-arch-aarch64-offline.tar.zst
+          sha256sum rpd-arch-aarch64-offline.tar.zst > rpd-arch-aarch64-offline.tar.zst.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpd-arch-aarch64-offline
+          path: rpd-arch-aarch64-offline.tar.zst*
+          if-no-files-found: error
+          compression-level: 0
