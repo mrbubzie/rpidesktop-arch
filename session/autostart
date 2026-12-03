@@ -14,7 +14,7 @@ if [ -z "$(dconf read /org/gnome/desktop/interface/gtk-theme)" ]; then
     gsettings set org.gnome.desktop.interface gtk-theme PiXtrix
 fi
 xsettingsd -c /etc/xdg/rpd-arch/xsettingsd.conf &
-/usr/lib/mate-polkit/polkit-mate-authentication-agent-1 &
+/usr/bin/lxqt-policykit-agent &
 rpd-desktop &
 config="${XDG_CONFIG_HOME:-$HOME/.config}/kanshi/config"
 mkdir -p -- "${config%/*}"

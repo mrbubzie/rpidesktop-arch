@@ -40,7 +40,7 @@ def prepare_config():
         pass
 
     state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
-    input_marker = state / "rpd-arch/handheld-defaults-v1"
+    input_marker = state / "rpd-arch/handheld-defaults-v2"
     if not input_marker.exists():
         panel = config / "wf-panel-pi/wf-panel-pi.ini"
         if panel.is_file() and not panel.is_symlink():
@@ -56,8 +56,8 @@ def prepare_config():
                 )
                 # Migrate the old kit's default layout and preserve customized widget lists.
                 contents = re.sub(
-                    r"(?m)^(widgets_left[ \t]*=[ \t]*)smenu spacing4 launchers spacing4 window-list$",
-                    r"\g<1>nmenu spacing4 launchers spacing4 window-list",
+                    r"(?m)^(widgets_left[ \t]*=[ \t]*)nmenu spacing4 launchers spacing4 window-list$",
+                    r"\g<1>smenu spacing4 launchers spacing4 window-list",
                     contents,
                 )
                 if contents != section[0]:
@@ -89,9 +89,17 @@ def prepare_config():
         appearance_marker.parent.mkdir(parents=True, exist_ok=True)
         appearance_marker.touch()
 
-    marker = state / "rpd-arch/desktop-margin-v1"
+    marker = state / "rpd-arch/desktop-margin-v3"
     if marker.exists():
         return
+    preferences = pcmanfm / "pcmanfm.conf"
+    if preferences.is_file() and not preferences.is_symlink():
+        text = preferences.read_text()
+        section = re.search(r"(?ms)^\[ui\][ \t]*\n.*?(?=^\[|\Z)", text)
+        if section:
+            contents = re.sub(r"(?m)^(big_icon_size[ \t]*=[ \t]*)48$", r"\g<1>32", section[0])
+            if contents != section[0]:
+                replace_config(preferences, text[:section.start()] + contents + text[section.end():])
     for path in pcmanfm.glob("desktop-items-*.conf"):
         if path.is_symlink() or not path.is_file():
             continue
@@ -101,16 +109,13 @@ def prepare_config():
             continue
         contents = section[0]
         margin = re.search(r"(?m)^tmargin[ \t]*=[ \t]*(.*)$", contents)
-        if margin:
-            try:
-                if int(margin[1]) >= 48:
-                    continue
-            except ValueError:
-                pass
-            contents = contents[:margin.start()] + "tmargin=48" + contents[margin.end():]
-        else:
-            contents = contents.replace("\n", "\ntmargin=48\n", 1)
-        replace_config(path, text[:section.start()] + contents + text[section.end():])
+        if not margin:
+            contents = contents.replace("\n", "\ntmargin=56\n", 1)
+        elif not re.fullmatch(r"[0-9]+", margin[1]) or int(margin[1]) < 56:
+            contents = contents[:margin.start()] + "tmargin=56" + contents[margin.end():]
+        contents = re.sub(r"(?m)^desktop_font[ \t]*=[ \t]*$", "desktop_font=Nunito Sans 10", contents)
+        if contents != section[0]:
+            replace_config(path, text[:section.start()] + contents + text[section.end():])
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.touch()
 
