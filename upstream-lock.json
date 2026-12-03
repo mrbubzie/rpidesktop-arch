@@ -395,6 +395,13 @@
       "filename": "pool/main/w/wfplug-wlist/wfplug-wlist_0.13_arm64.deb",
       "sha256": "a283b5500b7db7beb7d460556c3dfad9761eeeda34d9b5e9c8604093c03c9c2a",
       "size": "17366"
+    },
+    "libnma0": {
+      "version": "1.10.6-5+rpt1",
+      "architecture": "arm64",
+      "filename": "pool/main/libn/libnma/libnma0_1.10.6-5+rpt1_arm64.deb",
+      "sha256": "14126a3161b5339185fd37b04f775919fb0d1f0ebc9548713bc01c29f5c9484e",
+      "size": "106664"
     }
   },
   "upstream_meta": {

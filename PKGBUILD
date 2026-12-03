@@ -1,6 +1,6 @@
 pkgname=rpd-arch
 pkgver=2026.12.03
-pkgrel=5
+pkgrel=6
 pkgdesc='Raspberry Pi OS Trixie Wayland desktop adapted for Arch Linux ARM'
 arch=('aarch64')
 url='https://github.com/raspberrypi-ui/rpd-metas'
@@ -9,7 +9,7 @@ mapfile -t depends < <(awk '!/^#/ {for (i=1; i<=NF; i++) print $i}' "$startdir/a
 conflicts=('pcmanfm' 'pcmanfm-gtk3' 'raspi-config' 'rpi-connect' 'thonny' 'rpicam-apps')
 provides=('pcmanfm' 'rpi-connect' 'thonny' 'rpicam-apps')
 options=('!strip' '!debug')
-makedepends=('boost' 'meson' 'ninja' 'python-yaml' 'python-ply' 'python-jinja' 'python-installer' 'python-build' 'python-wheel' 'pybind11')
+makedepends=('boost' 'meson' 'ninja' 'python-yaml' 'python-ply' 'python-jinja' 'python-installer' 'python-build' 'python-wheel' 'pybind11' 'patchelf')
 source=(
   'https://archive.raspberrypi.com/debian/pool/main/libc/libcamera/libcamera_0.8.0+rpt20261104.orig.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/r/rpicam-apps/rpicam-apps_1.15.0.orig.tar.xz'
@@ -60,6 +60,13 @@ build() {
 
 package() {
   cp -a "$startdir/staged/." "$srcdir/camera-image/." "$pkgdir/"
+  # Raspberry Pi's hotspot dialog is a downstream libnma addition.
+  local panel_lib="$pkgdir/usr/lib/aarch64-linux-gnu/wf-panel-pi/libnetman.so"
+  local private_lib=/usr/lib/rpd-compat/libnma.so.0
+  test -f "$pkgdir$private_lib"
+  patchelf --set-soname libnma-rpd.so.0 "$pkgdir${private_lib}.0.0"
+  patchelf --replace-needed libnma.so.0 "$private_lib" "$panel_lib"
+  patchelf --print-needed "$panel_lib" | grep -Fx "$private_lib"
   DESTDIR="$pkgdir" meson install --no-rebuild -C "$srcdir/bookshelf-build"
   DESTDIR="$pkgdir" meson install --no-rebuild -C "$srcdir/kmsxx-build"
   install -Dm644 "$srcdir/kms++-0~git20250807.1813ada/LICENSE" "$pkgdir/usr/share/licenses/rpd-arch/kmsxx"

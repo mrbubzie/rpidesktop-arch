@@ -17,7 +17,7 @@ fi
 mapfile -t runtime < <(awk '!/^#/ {for (i = 1; i <= NF; i++) print $i}' "$kit/arch-deps.list")
 # GitHub Actions Docker blocks the Landlock filesystem restriction.
 pacman --disable-sandbox-filesystem -Syu --needed --noconfirm base-devel curl dpkg gnupg python zstd \
-  boost meson ninja python-yaml python-ply python-jinja python-installer python-build pybind11 "${runtime[@]}"
+  boost meson ninja python-yaml python-ply python-jinja python-installer python-build pybind11 patchelf "${runtime[@]}"
 id rpd-builder >/dev/null 2>&1 || useradd --create-home rpd-builder
 cp -a "$kit/." "$scratch/"
 chmod 755 "$scratch"

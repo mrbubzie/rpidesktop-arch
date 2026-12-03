@@ -22,6 +22,7 @@ test -r /usr/share/rpd-wallpaper/coast.jpg
 test -r /usr/share/themes/PiXtrix/gtk-3.0/gtk.css
 test -r /usr/lib/aarch64-linux-gnu/wf-panel-pi/libsmenu.so
 test -r /usr/lib/aarch64-linux-gnu/rpcc/librpcc_about.so
+test -r /usr/lib/rpd-compat/libnma.so.0
 echo 'Checking installed Raspberry Pi ELF dependencies...'
 package_paths=$(pacman --config /tmp/pacman-rpd.conf -Qlq rpd-arch)
 link_check_failed=0
@@ -31,7 +32,7 @@ while IFS= read -r path; do
     /usr/bin/*|/usr/lib/*|/usr/libexec/*) ;;
     *) continue ;;
   esac
-  [[ $(head -c 4 "$path") == $'\177ELF' ]] || continue
+  [[ $(od -An -v -N4 -tx1 "$path") == ' 7f 45 4c 46' ]] || continue
   if [[ $path == /usr/bin/rpi-connect || $path == /usr/bin/rpi-connectd ]]; then
     test -x "$path"
     continue

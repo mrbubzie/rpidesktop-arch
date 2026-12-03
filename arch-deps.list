@@ -5,7 +5,7 @@ xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk
 xdg-user-dirs lxmenu-data desktop-file-utils
 # Runtime for Raspberry Pi binaries and GTK theme
 gtk3 gtkmm3 gtk-layer-shell libdbusmenu-gtk3 menu-cache
-libnma libsecret libpulse networkmanager nm-connection-editor
+libnma gcr-4 libsecret libpulse networkmanager nm-connection-editor
 adwaita-icon-theme-legacy noto-fonts ttf-liberation
 dconf procps-ng util-linux libinput xmlstarlet
 # Desktop system integration

@@ -66,6 +66,11 @@ def extract(item, base, scratch):
 
 def target_path(path):
     location = path.as_posix()
+    if location in {
+        "usr/lib/aarch64-linux-gnu/libnma.so.0",
+        "usr/lib/aarch64-linux-gnu/libnma.so.0.0.0",
+    }:
+        return Path("usr/lib/rpd-compat") / path.name
     if path.parts[:2] == ("opt", "WidevineCdm"):
         return Path("usr/lib/chromium") / path.relative_to("opt")
     if location == "usr/share/firefox/distribution/distribution.ini":
