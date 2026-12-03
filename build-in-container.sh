@@ -53,7 +53,7 @@ rm "$bundle/repo"/rpd-port.{db,files} "$bundle/repo"/rpd-port.{db,files}.tar.zst
 python "$kit/retain-signatures.py" "$scratch/resolve/var/lib/pacman/sync" "$bundle/repo"
 repo_packages=("$bundle"/repo/*.pkg.tar.zst "$bundle"/repo/*.pkg.tar.xz "$bundle"/repo/*.pkg.tar.gz)
 repo-add --include-sigs "$bundle/repo/rpd-offline.db.tar.zst" "${repo_packages[@]}"
-cp "$kit/install-offline.sh" "$kit/README.md" "$kit/upstream-lock.json" "$bundle/"
+cp "$kit/install-offline.sh" "$kit/uninstall-offline.sh" "$kit/README.md" "$kit/upstream-lock.json" "$bundle/"
 (
   cd "$bundle"
   for file in repo/*.pkg.tar.zst repo/*.pkg.tar.xz repo/*.pkg.tar.gz; do
