@@ -14,7 +14,7 @@ Server = file://$bundle/repo
 CONFIG
 pacman --disable-sandbox-filesystem --config /tmp/pacman-rpd.conf -Syyuu --needed --noconfirm base rpd-arch
 
-for binary in labwc wf-panel-pi pcmanfm rpcc pi-greeter thonny rpicam-hello rpi-connect pi-packages gui-updater rp-bookshelf piclone raspi-config rpd-provision-user rpd-chromium; do
+for binary in labwc wf-panel-pi pcmanfm rpcc pi-greeter thonny rpicam-hello rpi-connect pi-packages gui-updater rp-bookshelf piclone raspi-config rpd-provision-user rpd-chromium checkupdates rpd-system-upgrade; do
   command -v "$binary"
 done
 test -r /usr/share/wayland-sessions/rpd-arch.desktop
@@ -33,7 +33,17 @@ test -r /usr/lib/systemd/user/rpi-connect-wayvnc.service.d/wayland.conf
 test -x /usr/bin/rpd-desktop
 test -r /usr/share/rpd-arch/applications/rpd-screens.desktop
 test -r /etc/xdg/pcmanfm/default/desktop-items-0.conf
+grep -qx 'single_click=1' /etc/xdg/pcmanfm/default/pcmanfm.conf
+panel_config=/etc/xdg/wf-panel-pi/wf-panel-pi.ini
+grep -q '^widgets_left=nmenu ' "$panel_config"
+read -ra launchers <<< "$(sed -n 's/^launchers=//p' "$panel_config")"
+test "${#launchers[@]}" -eq 3
+for launcher in "${launchers[@]}"; do
+  test -r "/usr/share/applications/$launcher.desktop"
+done
 grep -aqF 'test -x /usr/bin/rpi-connect' /usr/lib/aarch64-linux-gnu/wf-panel-pi/libconnect.so
+test -r /usr/share/applications/rpd-system-updates.desktop
+grep -aqF /usr/bin/checkupdates /usr/lib/aarch64-linux-gnu/wf-panel-pi/libupdater.so
 echo 'Checking installed Raspberry Pi ELF dependencies...'
 package_paths=$(pacman --config /tmp/pacman-rpd.conf -Qlq rpd-arch)
 link_check_failed=0

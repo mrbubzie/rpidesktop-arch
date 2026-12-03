@@ -16,7 +16,7 @@ on December 1, 2026. The signed Raspberry Pi archive snapshot is from December
 | Control Centre | RPCC with display, panel, shortcut, menu, printer and About plugins. |
 | System | Arch NetworkManager, BlueZ, PipeWire/WirePlumber, GVfs, CUPS, portals, Mesa/V3DV, Broadcom firmware and the Pi Plymouth theme. |
 | Applications | Firefox, Chromium, Thonny, VLC, Geany, Pi Imager, Pi Bookshelf, the official beginner's guide, and the earlier desktop utilities. |
-| Package tools | Raspberry Pi's updater applet and package GUI using Arch's PackageKit ALPM backend. Recommended Software uses Arch package names. |
+| Package tools | Raspberry Pi's updater applet uses `checkupdates` and installs updates through a full `pacman -Syu`. The package browser uses PackageKit ALPM. Recommended Software uses Arch package names. |
 | Setup and remote access | An Arch desktop setup wizard for an existing user, a browser chooser, Raspberry Pi Connect with an Arch keyboard-settings adapter, and a first-login account provisioning command. |
 | Camera | rpicam-apps 1.15.0 and Raspberry Pi libcamera 0.8.0 built from upstream source. Includes Picamera2 0.3.39, Python libcamera bindings and KMS preview support. The camera stack uses a private library directory to preserve Arch's libcamera ABI for system applications. |
 
@@ -113,7 +113,7 @@ run `rpd-arch-session`.
 
 ## Small screens and desktop upgrades
 
-After installing release 8, sign out and select **Raspberry Pi Desktop** again.
+After installing release 10, sign out and select **Raspberry Pi Desktop** again.
 Use **Preferences → Screens** or `rpcc screens` for labwc outputs. The session
 uses kanshi to apply the profiles saved by the Screens page.
 
@@ -123,7 +123,14 @@ The desktop, dock and login screen default to Sunrise from the bundled Raspberry
 Pi OS Trixie wallpaper collection. On first login the old Coast default path
 in existing PCManFM profiles is switched to Sunrise. Other wallpaper paths are
 preserved. Browse `/usr/share/rpd-wallpaper` for the rest of the collection.
-Both panel menus use the Raspberry Pi emblem with any GTK icon theme. GTK appearance
+Both panel menus use the Raspberry Pi emblem with any GTK icon theme.
+The default taskbar menu now uses the scrollable Raspberry Pi icon grid with
+categories. Existing stock taskbar layouts switch automatically. If you use a
+custom layout, select the icon menu in the taskbar plugin settings.
+Browser, file manager and terminal launchers use the panel's extensionless
+desktop IDs. PCManFM opens items with a single click or tap. The upgrade also switches
+saved profiles that still have double-click enabled. You can change this in
+PCManFM Preferences after signing in. GTK appearance
 defaults are applied where the user has no explicit value. To choose the Pi
 icons for an existing customized account, run
 `gsettings set org.gnome.desktop.interface icon-theme PiXtrix` and sign in
@@ -140,6 +147,16 @@ If the volume icon is missing or Volume Control keeps waiting, run
 `systemctl --user status pipewire.service pipewire-pulse.service wireplumber.service`
 in the desktop session. The network, Bluetooth and audio indicators depend on
 the corresponding services and hardware being available.
+
+## System updates
+
+Use **System Updates** in the application menu whenever you want to start a
+full Arch upgrade. The blue panel arrow appears when the periodic update check
+finds pending packages. Use `wfpanelctl updater check` to request an immediate
+check. Checking uses a separate package database and requires the configured
+Arch repositories to be reachable. Installation opens an interactive terminal
+with pacman and uses sudo. The offline desktop bundle itself is updated by
+installing a newer build of this kit.
 
 ## Verification boundaries
 

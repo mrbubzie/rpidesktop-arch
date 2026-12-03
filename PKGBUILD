@@ -1,6 +1,6 @@
 pkgname=rpd-arch
 pkgver=2026.12.03
-pkgrel=8
+pkgrel=10
 pkgdesc='Raspberry Pi OS Trixie Wayland desktop adapted for Arch Linux ARM'
 arch=('aarch64')
 url='https://github.com/raspberrypi-ui/rpd-metas'
@@ -11,6 +11,8 @@ provides=('pcmanfm' 'rpi-connect' 'thonny' 'rpicam-apps')
 options=('!strip' '!debug')
 makedepends=('boost' 'meson' 'ninja' 'python-yaml' 'python-ply' 'python-jinja' 'python-installer' 'python-build' 'python-wheel' 'pybind11' 'patchelf')
 source=(
+  'https://archive.raspberrypi.com/debian/pool/main/p/pplug-updater/pplug-updater_1.15.tar.xz'
+  'https://archive.raspberrypi.com/debian/pool/main/w/wf-panel-pi/wf-panel-pi_1.43.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/r/rpcc/rpcc_0.22.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/libc/libcamera/libcamera_0.8.0+rpt20261104.orig.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/r/rpicam-apps/rpicam-apps_1.15.0.orig.tar.xz'
@@ -23,6 +25,8 @@ source=(
 )
 noextract=('thonny-5.0.1-py3-none-any.whl' 'simplejpeg-1.10.1-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl')
 sha256sums=(
+  '176956d4eb612d8f1ce8ae0a254ebdf0c0a7f805f6381718623ee8e80f5d11f0'
+  '2cd58de9503bf5b45c8efdcf336dfbb953e79d172dd535e24f359c867fb68301'
   'f9c28f21a4aa11414f499c3094e468b1020a8af8dae1969304e32bf3257cfe78'
   '46424498eacf4659fdb1b53ff677817269b6c2f1581da604d93ca147d7b8b325'
   'a60d47518aa39fc946ea288fd51eade228b3a10e3ba9a095e14f2160e6b64b24'
@@ -48,10 +52,27 @@ backup=(
 )
 
 prepare() {
+  patch --directory="$srcdir/pplug-updater" --strip=1 < "$startdir/ports/arch-updater.patch"
   patch --directory="$srcdir/rpcc" --strip=1 < "$startdir/ports/rpcc-compact.patch"
 }
 
 build() {
+  local updater_src="$srcdir/pplug-updater/src"
+  local panel_headers="$srcdir/wf-panel-pi/src/wf-panel-pi"
+  local -a updater_defines=(
+    '-DPACKAGE_DATA_DIR="/usr/share/wf-panel-pi"'
+    '-DPACKAGE_LOCALE_DIR="/usr/share/locale"'
+    '-DPLUGIN_NAME="updater"'
+    '-DGETTEXT_PACKAGE="wfplug_updater"'
+  )
+  cc -std=gnu17 -D_GNU_SOURCE -fPIC $CPPFLAGS $CFLAGS "${updater_defines[@]}" \
+    $(pkg-config --cflags gtk+-3.0 gtk-layer-shell-0) -I"$panel_headers" \
+    -c "$updater_src/updater.c" -o "$srcdir/rpd-updater.o"
+  c++ -std=c++17 -D_GNU_SOURCE -fPIC -shared $CPPFLAGS $CXXFLAGS $LDFLAGS "${updater_defines[@]}" \
+    $(pkg-config --cflags gtkmm-3.0 gtk-layer-shell-0) -I"$panel_headers" \
+    "$updater_src/updater.cpp" "$srcdir/rpd-updater.o" \
+    $(pkg-config --libs gtkmm-3.0 gtk-layer-shell-0) -o "$srcdir/libupdater.so"
+
   meson setup --wrap-mode=nodownload --prefix=/usr --libdir=lib/aarch64-linux-gnu \
     "$srcdir/rpcc-build" "$srcdir/rpcc"
   meson compile -C "$srcdir/rpcc-build" rpcc
@@ -71,6 +92,7 @@ build() {
 
 package() {
   cp -a "$startdir/staged/." "$srcdir/camera-image/." "$pkgdir/"
+  install -m755 "$srcdir/libupdater.so" "$pkgdir/usr/lib/aarch64-linux-gnu/wf-panel-pi/libupdater.so"
   install -m755 "$srcdir/rpcc-build/src/rpcc" "$pkgdir/usr/bin/rpcc"
   # Raspberry Pi's hotspot dialog is a downstream libnma addition.
   local panel_lib="$pkgdir/usr/lib/aarch64-linux-gnu/wf-panel-pi/libnetman.so"

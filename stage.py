@@ -149,6 +149,9 @@ def install_session(root):
         "piclone.desktop": "usr/share/applications/piclone.desktop",
         "rpi-connect-env": "usr/bin/rpi-connect-env",
         "connect-wayland.conf": "usr/lib/systemd/user/rpi-connect-wayvnc.service.d/wayland.conf",
+        "gui-updater": "usr/bin/gui-updater",
+        "rpd-system-upgrade": "usr/bin/rpd-system-upgrade",
+        "rpd-system-updates.desktop": "usr/share/applications/rpd-system-updates.desktop",
         "rpd-desktop": "usr/bin/rpd-desktop",
         "desktop-items-0.conf": "etc/xdg/pcmanfm/default/desktop-items-0.conf",
         "rpd-screens.desktop": "usr/share/rpd-arch/applications/rpd-screens.desktop",
@@ -217,6 +220,7 @@ def install_session(root):
                                       "/usr/share/raspberrypi-artwork/raspberry-pi-logo.png":
                                       "/usr/share/rpd-wallpaper/raspberry-pi-logo.png"},
         "etc/xdg/pcmanfm/default/pcmanfm.conf": {"x-terminal-emulator": "lxterminal",
+                                                "single_click=0": "single_click=1",
                                                 "wallpaper_mode=0": "wallpaper_mode=crop\nwallpaper=/usr/share/rpd-wallpaper/sunrise.jpg"},
     }
     for location, edits in replacements.items():
