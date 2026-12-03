@@ -1,0 +1,2 @@
+#!/bin/sh
+exec lxterminal -t 'Arch Linux ARM Software Updates' -e /usr/bin/rpd-system-upgrade

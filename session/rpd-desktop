@@ -40,6 +40,39 @@ def prepare_config():
         pass
 
     state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+    input_marker = state / "rpd-arch/handheld-defaults-v1"
+    if not input_marker.exists():
+        panel = config / "wf-panel-pi/wf-panel-pi.ini"
+        if panel.is_file() and not panel.is_symlink():
+            text = panel.read_text()
+            section = re.search(r"(?ms)^\[panel\][ \t]*\n.*?(?=^\[|\Z)", text)
+            if section:
+                contents = re.sub(
+                    r"(?m)^(launchers[ \t]*=[ \t]*)([^\n]*)",
+                    lambda match: match[1] + " ".join(
+                        item.removesuffix(".desktop") for item in match[2].split()
+                    ),
+                    section[0],
+                )
+                # Migrate the old kit's default layout and preserve customized widget lists.
+                contents = re.sub(
+                    r"(?m)^(widgets_left[ \t]*=[ \t]*)smenu spacing4 launchers spacing4 window-list$",
+                    r"\g<1>nmenu spacing4 launchers spacing4 window-list",
+                    contents,
+                )
+                if contents != section[0]:
+                    replace_config(panel, text[:section.start()] + contents + text[section.end():])
+        preferences = pcmanfm / "pcmanfm.conf"
+        if preferences.is_file() and not preferences.is_symlink():
+            text = preferences.read_text()
+            section = re.search(r"(?ms)^\[config\][ \t]*\n.*?(?=^\[|\Z)", text)
+            if section:
+                contents = re.sub(r"(?m)^(single_click[ \t]*=[ \t]*)0$", r"\g<1>1", section[0])
+                if contents != section[0]:
+                    replace_config(preferences, text[:section.start()] + contents + text[section.end():])
+        input_marker.parent.mkdir(parents=True, exist_ok=True)
+        input_marker.touch()
+
     appearance_marker = state / "rpd-arch/sunrise-v1"
     if not appearance_marker.exists():
         for path in [pcmanfm / "pcmanfm.conf", *pcmanfm.glob("desktop-items-*.conf")]:
