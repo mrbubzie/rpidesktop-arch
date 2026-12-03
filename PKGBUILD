@@ -1,0 +1,92 @@
+pkgname=rpd-arch
+pkgver=2026.12.03
+pkgrel=3
+pkgdesc='Raspberry Pi OS Trixie Wayland desktop adapted for Arch Linux ARM'
+arch=('aarch64')
+url='https://github.com/raspberrypi-ui/rpd-metas'
+license=('custom')
+mapfile -t depends < <(awk '!/^#/ {for (i=1; i<=NF; i++) print $i}' "$startdir/arch-deps.list")
+conflicts=('pcmanfm' 'pcmanfm-gtk3' 'raspi-config' 'rpi-connect' 'thonny' 'rpicam-apps')
+provides=('pcmanfm' 'rpi-connect' 'thonny' 'rpicam-apps')
+options=('!strip' '!debug')
+makedepends=('boost' 'meson' 'ninja' 'python-yaml' 'python-ply' 'python-jinja' 'python-installer' 'python-build' 'python-wheel' 'pybind11')
+source=(
+  'https://archive.raspberrypi.com/debian/pool/main/libc/libcamera/libcamera_0.8.0+rpt20261104.orig.tar.xz'
+  'https://archive.raspberrypi.com/debian/pool/main/r/rpicam-apps/rpicam-apps_1.15.0.orig.tar.xz'
+  'https://archive.raspberrypi.com/debian/pool/main/r/rp-bookshelf/rp-bookshelf_1.10.tar.xz'
+  'https://files.pythonhosted.org/packages/22/7a/287149f4f34a308426c789228da6e1c9ea5149799507e8c0340aaef7da4a/thonny-5.0.1.tar.gz'
+  'https://files.pythonhosted.org/packages/28/6a/eaa680dc6b51fd82a4cc33d0f50e02b53714a39b7c1daf5751c4ffefd9bd/thonny-5.0.1-py3-none-any.whl'
+  'https://archive.raspberrypi.com/debian/pool/main/k/kms++/kms++_0~git20250807.1813ada.orig.tar.xz'
+  'https://files.pythonhosted.org/packages/a7/36/4cc31f6a19e1894a98b8405179c590e8e223e0bcbeb1fa13ccb1bcfb45d9/simplejpeg-1.10.1-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl'
+  'https://files.pythonhosted.org/packages/17/5e/110011d7b259c72a12bc8f511cf38ff1257123da39413c4b3f74dd5a6683/openexr-3.5.5-cp314-cp314-manylinux_2_28_aarch64.whl'
+  'https://files.pythonhosted.org/packages/c0/65/2670c465c8a63a23eb3a5e5547262e247e1aa2d3889a0a6781da9109d5f7/pidng-4.0.9.tar.gz'
+)
+noextract=('thonny-5.0.1-py3-none-any.whl' 'simplejpeg-1.10.1-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl' 'openexr-3.5.5-cp314-cp314-manylinux_2_28_aarch64.whl')
+sha256sums=(
+  '46424498eacf4659fdb1b53ff677817269b6c2f1581da604d93ca147d7b8b325'
+  'a60d47518aa39fc946ea288fd51eade228b3a10e3ba9a095e14f2160e6b64b24'
+  '430ad5ac43f17930ce09890d9491f66014a4e46ccf12f9ec60a8fb9a7eb4d275'
+  '1ec1c403a1bd14ad9b52f587dff0cf4157b9fb8dc83dddfdfcbcbc20af115e4a'
+  '94eb9fc3d9f45acffcda51c17e75f56bb4b14427fee0467e14fb4f6210c33041'
+  'f986d4626b017e63bedb43d1ce3a14b7868f484ceff965a0b4a3d57ee93141d7'
+  '62dce860ee234ce8ac9281632f11bd91c35ed279c30da9a7388b7727a6c8577b'
+  'f7d76c0c2f1ddc8e7b1e2aa2a448d035b1a54b51d8f231b9bef3001248407630'
+  '560eb008086f8a715fd9e1ab998817a7d4c8500a7f161b9ce6af5ab27501f82c'
+)
+backup=(
+  'etc/lightdm/lightdm.conf.d/60-rpd-arch.conf'
+  'etc/chromium/policies/managed/rpd-arch-bookmarks.json'
+  'etc/lightdm/pi-greeter.conf'
+  'etc/rpi-connect/wayvnc.config'
+  'etc/xdg/pcmanfm/default/pcmanfm.conf'
+  'etc/xdg/rpd-arch/gtk-3.0/settings.ini'
+  'etc/xdg/rpd-arch/labwc/autostart'
+  'etc/xdg/rpd-arch/labwc/rc.xml'
+  'etc/xdg/rpd-arch/xsettingsd.conf'
+  'etc/xdg/wf-panel-pi/wf-panel-pi.ini'
+)
+
+build() {
+  python -c 'import sys; assert sys.version_info[:2] == (3, 14), "Refresh the ARM64 camera wheel pins for this Arch Python version"'
+
+  install -d "$srcdir/camera-image/usr/bin"
+  bash "$startdir/ports/build-camera.sh" "$srcdir" "$srcdir/camera-image"
+  meson setup --wrap-mode=nodownload --prefix=/usr "$srcdir/bookshelf-build" "$srcdir/bookshelf"
+  meson compile -C "$srcdir/bookshelf-build"
+  meson setup --wrap-mode=nodownload --prefix=/usr --libdir=lib \
+    -Dpykms=enabled -Dutils=false -Domap=disabled \
+    "$srcdir/kmsxx-build" "$srcdir/kms++-0~git20250807.1813ada"
+  meson compile -C "$srcdir/kmsxx-build"
+  (cd "$srcdir/pidng-4.0.9"; python -m build --wheel --no-isolation)
+}
+
+package() {
+  cp -a "$startdir/staged/." "$srcdir/camera-image/." "$pkgdir/"
+  DESTDIR="$pkgdir" meson install --no-rebuild -C "$srcdir/bookshelf-build"
+  DESTDIR="$pkgdir" meson install --no-rebuild -C "$srcdir/kmsxx-build"
+  install -Dm644 "$srcdir/kms++-0~git20250807.1813ada/LICENSE" "$pkgdir/usr/share/licenses/rpd-arch/kmsxx"
+  install -Dm644 "$srcdir/pidng-4.0.9/LICENSE" "$pkgdir/usr/share/licenses/rpd-arch/pidng"
+  local site_packages
+  site_packages=$(python -c 'import sysconfig; print(sysconfig.get_path("platlib"))')
+  mkdir -p "$pkgdir$site_packages"
+  mv "$pkgdir/usr/lib/python3/dist-packages/"* "$pkgdir$site_packages/"
+  rmdir "$pkgdir/usr/lib/python3/dist-packages" "$pkgdir/usr/lib/python3"
+  for wheel in "$srcdir"/simplejpeg-*.whl "$srcdir"/openexr-*.whl "$srcdir"/pidng-4.0.9/dist/*.whl; do
+    python -m installer --destdir="$pkgdir" "$wheel"
+  done
+  install -Dm644 "$srcdir/bookshelf/debian/copyright" "$pkgdir/usr/share/licenses/rpd-arch/rp-bookshelf"
+  python -m installer --destdir="$pkgdir" "$srcdir/thonny-5.0.1-py3-none-any.whl"
+  local thonny="$srcdir/thonny-5.0.1"
+  install -Dm644 "$thonny/packaging/linux/org.thonny.Thonny.desktop" \
+    "$pkgdir/usr/share/applications/org.thonny.Thonny.desktop"
+  install -Dm644 "$thonny/packaging/icons/thonny-128x128.png" \
+    "$pkgdir/usr/share/icons/hicolor/128x128/apps/thonny.png"
+  install -Dm644 "$thonny/LICENSE.txt" "$pkgdir/usr/share/licenses/rpd-arch/thonny"
+  install -d "$pkgdir/usr/share/licenses/$pkgname"
+  for name in $(<"$startdir/vendor.list"); do
+    license_file="$pkgdir/usr/share/doc/$name/copyright"
+    if [[ -f $license_file ]]; then
+      install -m644 "$license_file" "$pkgdir/usr/share/licenses/$pkgname/$name"
+    fi
+  done
+}

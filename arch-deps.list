@@ -1,0 +1,43 @@
+# Wayland session and login
+labwc lightdm xorg-server xorg-xwayland
+kanshi swayidle swaylock swaybg wlopm xsettingsd wlr-randr
+xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk
+xdg-user-dirs lxmenu-data desktop-file-utils
+# Runtime for Raspberry Pi binaries and GTK theme
+gtk3 gtkmm3 gtk-layer-shell libdbusmenu-gtk3 menu-cache
+libnma libsecret libpulse networkmanager nm-connection-editor
+adwaita-icon-theme-legacy noto-fonts ttf-liberation
+dconf procps-ng util-linux libinput xmlstarlet
+# Desktop system integration
+mate-polkit gnome-keyring gvfs gvfs-smb gvfs-nfs gvfs-mtp gvfs-gphoto2
+pipewire pipewire-audio pipewire-pulse pipewire-alsa pipewire-jack wireplumber
+bluez bluez-utils wpa_supplicant iw wireless-regdb linux-firmware-broadcom nfs-utils
+brightnessctl qt5ct qt6ct xdg-utils
+# Wayland extras
+wayvnc grim slurp squeekboard wl-clipboard
+# Preferences and utilities, using Arch packages for system integration
+cups cups-pk-helper system-config-printer pavucontrol
+gnome-disk-utility mousepad eom evince lxtask galculator xarchiver lxterminal
+rpi-imager fio hunspell-en_gb hyphen-en words
+# Applications, developer tooling, media and graphics
+geany firefox vlc vlc-plugins-base vlc-plugin-ffmpeg vlc-plugin-pulse
+libcamera-tools libcamera-ipa pipewire-libcamera
+python-pyqt5 python-opengl python-pygame python-pyserial python-pip python-numpy
+git meson openocd
+gstreamer gst-plugins-base gst-plugins-good gst-plugins-bad gst-libav
+ffmpeg mesa vulkan-broadcom vulkan-tools
+# Source-built camera applications and Thonny
+libpisp boost-libs libdrm libepoxy libexif libjpeg-turbo libpng libtiff libyaml curl gnutls
+qt6-base qt6-wayland wayland wayland-protocols
+tk python-packaging python-jedi python-setuptools python-pylint python-docutils
+mypy python-asttokens python-send2trash python-wheel
+# Further Raspberry Pi integration
+smbclient xorg-xinput
+alsa-utils sudo cups-browsed cups-filters plymouth libpeas
+packagekit libpackagekit-glib dbus-glib libnotify
+chromium zenity
+# Picamera2, DRM preview and browser content module
+python-av python-libarchive-c python-piexif python-pillow python-tqdm python-jsonschema python-prctl
+fmt libevdev nspr
+# Boot provisioning and disk copy desktop tools
+shadow

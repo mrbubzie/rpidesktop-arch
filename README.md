@@ -1,1 +1,127 @@
-# rpidesktop-arch
+# Raspberry Pi OS Trixie desktop for Arch Linux ARM
+
+Build kit for the 64-bit Raspberry Pi desktop on an existing Arch Linux ARM
+installation. It targets a Raspberry Pi 5 with a working Arch kernel and boot
+chain. The baseline is the Raspberry Pi OS Debian 13 Trixie desktop released
+on December 1, 2026. The signed Raspberry Pi archive snapshot is from December
+2 and contains `rpd-wayland-all` 1.42.
+
+## Desktop coverage
+
+| Area | Packages and behavior |
+| --- | --- |
+| Session | Arch Linux ARM labwc and XWayland, a Raspberry Pi Desktop Wayland session, and Raspberry Pi's Pi Greeter on an Xorg-backed LightDM greeter. |
+| Shell | Raspberry Pi's `wf-panel-pi`, GTK 3 PiXtrix theme and icons, Nunito Sans, wallpapers, Pi's PCManFM fork and desktop manager, shutdown dialog, and screenshot utility. |
+| Applets | Raspberry Pi's menu, network, audio, eject, power, clock, Bluetooth, battery, CPU, thermal, GPU, task-list and keyboard plugins. Session defaults select a subset of those plugins. |
+| Control Centre | RPCC with display, panel, shortcut, menu, printer and About plugins. |
+| System | Arch NetworkManager, BlueZ, PipeWire/WirePlumber, GVfs, CUPS, portals, Mesa/V3DV, Broadcom firmware and the Pi Plymouth theme. |
+| Applications | Firefox, Chromium, Thonny, VLC, Geany, Pi Imager, Pi Bookshelf, the official beginner's guide, and the earlier desktop utilities. |
+| Package tools | Raspberry Pi's updater applet and package GUI using Arch's PackageKit ALPM backend. Recommended Software uses Arch package names. |
+| Setup and remote access | An Arch desktop setup wizard for an existing user, a browser chooser, Raspberry Pi Connect with an Arch keyboard-settings adapter, and a first-login account provisioning command. |
+| Camera | rpicam-apps 1.15.0 and Raspberry Pi libcamera 0.8.0 built from upstream source. Includes Picamera2 0.3.39, Python libcamera bindings and KMS preview support. The camera stack uses a private library directory to preserve Arch's libcamera ABI for system applications. |
+
+The kit builds Pi Bookshelf and the camera tools from source. It installs Thonny
+from its verified universal wheel and repackages signed ARM64 Raspberry Pi
+desktop binaries against Arch libraries. Raspberry Pi Connect services are
+included for opt-in activation with `rpi-connect on` and `rpi-connect signin`.
+Connect and Bookshelf downloads require network access at runtime. The offline installer uses pacman.
+
+| Additional port | Arch behavior |
+| --- | --- |
+| SD Card Copier | The `piclone` launcher clones and verifies unmounted whole disks of equal byte size and logical sector size. It requires a writable removable, USB, or microSD destination and a typed confirmation. |
+| First login | `sudo rpd-provision-user` provisions a standard local account from the console, sets a password and starts the setup wizard at the account's first Raspberry Pi Desktop login. |
+| Browser integration | The Firefox distribution comes from Raspberry Pi's signed package. Chromium gets Raspberry Pi bookmarks, a dedicated launcher, and the vendor ARM64 Widevine CDM in Chromium's bundled component directory. |
+| Hardware settings | The `raspi-config` launcher configures I²C, SPI, UART, camera and display autodetection, Wi-Fi, and Bluetooth on the mounted Pi firmware partition. It preserves other boot settings and saves a backup. |
+
+The build uses Arch Python 3.14 for the pinned AArch64 SimpleJPEG and OpenEXR
+wheels. Picamera2, its V4L2 bindings, and the Pi distribution files use the signed
+Raspberry Pi archive. The camera library, KMS bindings, PiDNG, and camera CLI
+are built for the target.
+
+## Using the added components
+
+- Run `rpicam-hello --list-cameras`, or use `python -c 'from picamera2 import Picamera2; print(Picamera2.global_camera_info())'` on a Pi with a supported camera attached.
+- For the SD Card Copier, boot from a third drive, connect both cards, and unmount their partitions. Use an equal-size destination. Cloning preserves UUIDs, so disconnect one copy before mounting the other.
+- To provision a user, run `sudo rpd-provision-user` from a local console and select the Raspberry Pi Desktop session when signing in. This assumes a bootable Arch system with a root or administrator login.
+- To see the tool's boot overrides, run `raspi-config --hardware show`. To set I²C, run `sudo raspi-config --hardware set i2c on`. Use `--boot DIRECTORY` before `show` or `set` if the firmware FAT partition uses a different mount point.
+- In Chromium, check `chrome://policy` for the bookmarks and `chrome://components` for Widevine. The packaged CDM depends on Chromium build support and the streaming provider. Protected playback requires an actual provider test.
+
+The Arch adaptations cover the workflows above. The SD Card Copier has no live
+root cloning or partition resizing. First-login setup uses an Arch account
+provisioning command. Chromium and Firefox use Arch browser builds, and Firefox
+keeps its normal insecure-download protection. The hardware tool covers the
+listed firmware controls and leaves EEPROM, arbitrary overlays, and
+distribution-specific `raspi-config` menus to their usual tools. The additional
+software shipped only with the Raspberry Pi OS Full image is outside this
+Trixie desktop package set.
+
+## Build with GitHub Actions
+
+1. Extract the source ZIP and put the **contents** of `rpd-arch/` in a GitHub
+   repository, including `.github/workflows/build-rpd-aarch64.yml`.
+2. Open **Actions**, select **Raspberry Pi Desktop for Arch Linux ARM**, and
+   run the workflow. The build uses a native `ubuntu-24.04-arm` runner and an
+   Arch Linux ARM container. The default mirror is configurable at dispatch.
+3. Download the **rpd-arch-aarch64-offline** artifact. GitHub wraps the tarball
+   and its SHA-256 file in an outer ZIP. The tarball contains a pacman repo,
+   the desktop package, its Arch package dependency closure, a version
+   manifest, checksums and the installer. The check job installs the repository
+   without networking and checks shared libraries before publishing.
+
+To build locally on an ARM64 Linux Docker host, run this from the kit directory.
+
+```bash
+mkdir output
+docker pull --platform linux/arm64 menci/archlinuxarm:base
+docker run --rm --platform linux/arm64 \
+  -e ARCH_MIRROR=https://ca.us.mirror.archlinuxarm.org \
+  -v "$PWD:/kit:ro" -v "$PWD/output:/output" \
+  menci/archlinuxarm:base /bin/bash /kit/build-in-container.sh /output
+docker run --rm --network none --platform linux/arm64 \
+  -v "$PWD:/kit:ro" -v "$PWD/output:/output:ro" \
+  menci/archlinuxarm:base /bin/bash /kit/verify-offline.sh /output/rpd-arch-offline
+```
+
+## Install offline
+
+Use an Arch Linux ARM aarch64 base matching the bundle's Arch package versions.
+The installer checks for version mismatches to avoid mixing rolling-release
+snapshots. It uses only the bundled repo. If the machine has stock Arch
+PCManFM, pacman reports the conflict because the Raspberry Pi fork supplies the
+same executable. Review the transaction before accepting.
+
+```bash
+sha256sum -c rpd-arch-aarch64-offline.tar.zst.sha256
+tar --zstd -xf rpd-arch-aarch64-offline.tar.zst
+cd rpd-arch-offline
+sudo ./install-offline.sh
+```
+
+If a display manager already offers Wayland sessions, log out and select
+**Raspberry Pi Desktop**. To use LightDM on a machine without another active
+display manager, enable it and reboot.
+
+```bash
+sudo systemctl enable lightdm
+sudo systemctl reboot
+```
+
+Use the host's existing method for network management. On a base configured
+for NetworkManager, enable `NetworkManager.service` if it is disabled. Enable
+`bluetooth.service` or `cups.service` if you use Bluetooth or printing.
+To test from a local TTY as a normal user with the systemd user session active,
+run `rpd-arch-session`.
+
+## Verification boundaries
+
+The build checks the signed Trixie package index, every vendor package
+hash, pacman dependency resolution, an offline ARM64 install transaction, and
+the vendor ELF dynamic library imports and the Picamera2 Python imports. This does not exercise display login,
+multimonitor layouts, Wi-Fi, Bluetooth, audio, camera, or graphics acceleration
+on a physical Pi. Validate those on your target OS/kernel combination.
+
+Upstream references:
+
+- [Raspberry Pi OS downloads](https://www.raspberrypi.com/software/operating-systems/)
+- [Raspberry Pi Desktop package groups](https://github.com/raspberrypi-ui/rpd-metas/blob/master/debian/control)
+- [Raspberry Pi signed package archive](https://archive.raspberrypi.com/debian/dists/trixie/)

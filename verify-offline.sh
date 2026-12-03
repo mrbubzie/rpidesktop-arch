@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -euo pipefail
+bundle=$(realpath "$1")
+cd "$bundle"
+sha256sum --quiet --strict -c SHA256SUMS
+pacman-key --init
+pacman-key --populate archlinuxarm
+cat > /tmp/pacman-rpd.conf <<CONFIG
+[options]
+Architecture = aarch64
+SigLevel = PackageOptional DatabaseOptional
+[rpd-offline]
+Server = file://$bundle/repo
+CONFIG
+pacman --config /tmp/pacman-rpd.conf -Syyuu --needed --noconfirm base rpd-arch
+
+for binary in labwc wf-panel-pi pcmanfm rpcc pi-greeter thonny rpicam-hello rpi-connect pi-packages gui-updater rp-bookshelf piclone raspi-config rpd-provision-user rpd-chromium; do
+  command -v "$binary"
+done
+test -r /usr/share/wayland-sessions/rpd-arch.desktop
+test -r /usr/share/rpd-wallpaper/coast.jpg
+test -r /usr/share/themes/PiXtrix/gtk-3.0/gtk.css
+test -r /usr/lib/aarch64-linux-gnu/wf-panel-pi/libsmenu.so
+test -r /usr/lib/aarch64-linux-gnu/rpcc/librpcc_about.so
+while IFS= read -r path; do
+  [[ -f $path && ! -L $path ]] || continue
+  case "$path" in
+    /usr/bin/*|/usr/lib/*|/usr/libexec/*) ;;
+    *) continue ;;
+  esac
+  [[ $(head -c 4 "$path") == $'\177ELF' ]] || continue
+  if [[ $path == /usr/bin/rpi-connect || $path == /usr/bin/rpi-connectd ]]; then
+    test -x "$path"
+    continue
+  fi
+  if ! result=$(ldd "$path" 2>&1) || [[ $result == *"not found"* ]]; then
+    printf '%s\n%s\n' "$path" "$result" >&2
+    exit 1
+  fi
+done < <(pacman -Qlq rpd-arch)
+labwc --version
+rpicam-hello --version
+python -c "from importlib.metadata import version; print(version('thonny'))"
+test -r /usr/lib/packagekit-backend/libpk_backend_alpm.so
+python -c 'import libcamera, picamera2, pykms, simplejpeg, OpenEXR, videodev2; from pidng.core import PICAM2DNG'
+test -r /usr/lib/chromium/WidevineCdm/_platform_specific/linux_arm64/libwidevinecdm.so
+test -r /usr/lib/firefox/distribution/distribution.ini
+test -r /etc/chromium/policies/managed/rpd-arch-bookmarks.json
+raspi-config --hardware --help >/dev/null
+piclone --help >/dev/null
