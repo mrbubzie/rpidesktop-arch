@@ -12,7 +12,7 @@ SigLevel = PackageOptional DatabaseOptional
 [rpd-offline]
 Server = file://$bundle/repo
 CONFIG
-pacman --config /tmp/pacman-rpd.conf -Syyuu --needed --noconfirm base rpd-arch
+pacman --disable-sandbox-filesystem --config /tmp/pacman-rpd.conf -Syyuu --needed --noconfirm base rpd-arch
 
 for binary in labwc wf-panel-pi pcmanfm rpcc pi-greeter thonny rpicam-hello rpi-connect pi-packages gui-updater rp-bookshelf piclone raspi-config rpd-provision-user rpd-chromium; do
   command -v "$binary"

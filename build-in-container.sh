@@ -15,7 +15,8 @@ if [[ -n ${ARCH_MIRROR:-} ]]; then
   printf 'Server = %s/$arch/$repo\n' "${ARCH_MIRROR%/}" > /etc/pacman.d/mirrorlist
 fi
 mapfile -t runtime < <(awk '!/^#/ {for (i = 1; i <= NF; i++) print $i}' "$kit/arch-deps.list")
-pacman -Syu --needed --noconfirm base-devel curl dpkg gnupg python zstd \
+# GitHub Actions Docker blocks the Landlock filesystem restriction.
+pacman --disable-sandbox-filesystem -Syu --needed --noconfirm base-devel curl dpkg gnupg python zstd \
   boost meson ninja python-yaml python-ply python-jinja python-installer python-build pybind11 "${runtime[@]}"
 id rpd-builder >/dev/null 2>&1 || useradd --create-home rpd-builder
 cp -a "$kit/." "$scratch/"
@@ -41,7 +42,7 @@ repo-add "$bundle/repo/rpd-port.db.tar.zst" "$bundle/repo/${port_packages[0]##*/
 
 # Resolve from an empty local database so packages already installed on the
 # build image still make it into the offline repository.
-pacman --config "$scratch/resolve.conf" --root "$scratch/resolve" \
+pacman --disable-sandbox-filesystem --config "$scratch/resolve.conf" --root "$scratch/resolve" \
   --dbpath "$scratch/resolve/var/lib/pacman" --gpgdir /etc/pacman.d/gnupg \
   --cachedir "$scratch/resolve-cache" -Syw --noconfirm base rpd-arch
 for package in "$scratch"/resolve-cache/*.pkg.tar.*; do
