@@ -1,6 +1,6 @@
 pkgname=rpd-arch
 pkgver=2026.12.03
-pkgrel=6
+pkgrel=8
 pkgdesc='Raspberry Pi OS Trixie Wayland desktop adapted for Arch Linux ARM'
 arch=('aarch64')
 url='https://github.com/raspberrypi-ui/rpd-metas'
@@ -11,6 +11,7 @@ provides=('pcmanfm' 'rpi-connect' 'thonny' 'rpicam-apps')
 options=('!strip' '!debug')
 makedepends=('boost' 'meson' 'ninja' 'python-yaml' 'python-ply' 'python-jinja' 'python-installer' 'python-build' 'python-wheel' 'pybind11' 'patchelf')
 source=(
+  'https://archive.raspberrypi.com/debian/pool/main/r/rpcc/rpcc_0.22.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/libc/libcamera/libcamera_0.8.0+rpt20261104.orig.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/r/rpicam-apps/rpicam-apps_1.15.0.orig.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/r/rp-bookshelf/rp-bookshelf_1.10.tar.xz'
@@ -22,6 +23,7 @@ source=(
 )
 noextract=('thonny-5.0.1-py3-none-any.whl' 'simplejpeg-1.10.1-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl')
 sha256sums=(
+  'f9c28f21a4aa11414f499c3094e468b1020a8af8dae1969304e32bf3257cfe78'
   '46424498eacf4659fdb1b53ff677817269b6c2f1581da604d93ca147d7b8b325'
   'a60d47518aa39fc946ea288fd51eade228b3a10e3ba9a095e14f2160e6b64b24'
   '430ad5ac43f17930ce09890d9491f66014a4e46ccf12f9ec60a8fb9a7eb4d275'
@@ -37,6 +39,7 @@ backup=(
   'etc/lightdm/pi-greeter.conf'
   'etc/rpi-connect/wayvnc.config'
   'etc/xdg/pcmanfm/default/pcmanfm.conf'
+  'etc/xdg/pcmanfm/default/desktop-items-0.conf'
   'etc/xdg/rpd-arch/gtk-3.0/settings.ini'
   'etc/xdg/rpd-arch/labwc/autostart'
   'etc/xdg/rpd-arch/labwc/rc.xml'
@@ -44,7 +47,15 @@ backup=(
   'etc/xdg/wf-panel-pi/wf-panel-pi.ini'
 )
 
+prepare() {
+  patch --directory="$srcdir/rpcc" --strip=1 < "$startdir/ports/rpcc-compact.patch"
+}
+
 build() {
+  meson setup --wrap-mode=nodownload --prefix=/usr --libdir=lib/aarch64-linux-gnu \
+    "$srcdir/rpcc-build" "$srcdir/rpcc"
+  meson compile -C "$srcdir/rpcc-build" rpcc
+
   python -c 'import sys; assert sys.version_info[:2] == (3, 14), "Refresh the ARM64 camera wheel pins for this Arch Python version"'
 
   install -d "$srcdir/camera-image/usr/bin"
@@ -60,6 +71,7 @@ build() {
 
 package() {
   cp -a "$startdir/staged/." "$srcdir/camera-image/." "$pkgdir/"
+  install -m755 "$srcdir/rpcc-build/src/rpcc" "$pkgdir/usr/bin/rpcc"
   # Raspberry Pi's hotspot dialog is a downstream libnma addition.
   local panel_lib="$pkgdir/usr/lib/aarch64-linux-gnu/wf-panel-pi/libnetman.so"
   local private_lib=/usr/lib/rpd-compat/libnma.so.0

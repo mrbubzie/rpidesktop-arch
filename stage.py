@@ -148,6 +148,10 @@ def install_session(root):
         "piclone": "usr/bin/piclone",
         "piclone.desktop": "usr/share/applications/piclone.desktop",
         "rpi-connect-env": "usr/bin/rpi-connect-env",
+        "connect-wayland.conf": "usr/lib/systemd/user/rpi-connect-wayvnc.service.d/wayland.conf",
+        "rpd-desktop": "usr/bin/rpd-desktop",
+        "desktop-items-0.conf": "etc/xdg/pcmanfm/default/desktop-items-0.conf",
+        "rpd-screens.desktop": "usr/share/rpd-arch/applications/rpd-screens.desktop",
         "piwiz": "usr/bin/piwiz",
         "piwiz.desktop": "usr/share/applications/piwiz.desktop",
         "browser-choice": "usr/bin/browser-choice",
@@ -169,14 +173,51 @@ def install_session(root):
         shutil.copyfile(KIT / "session" / name, target)
         target.chmod(0o755 if location.startswith("usr/bin/") or name == "autostart" else 0o644)
 
+    # These desktop IDs otherwise expose X11 or another compositor's tools in this session.
+    overrides = root / "usr/share/rpd-arch/applications"
+    overrides.mkdir(parents=True, exist_ok=True)
+    for filename in ("lxrandr.desktop", "arandr.desktop", "lxqt-config-monitor.desktop",
+                     "xfce-display-settings.desktop"):
+        (overrides / filename).write_text("[Desktop Entry]\nType=Application\nName=Screens\n"
+                                          "Exec=rpcc screens\nNoDisplay=true\n")
+
+    # The pinned Connect plugin checks Debian's package database before showing its icon.
+    # Replace only the exact NUL-terminated commands in the verified payload.
+    connect = root / "usr/lib/aarch64-linux-gnu/wf-panel-pi/libconnect.so"
+    payload = connect.read_bytes()
+    for package in ("rpi-connect", "rpi-connect-lite"):
+        old = f"dpkg -l {package} | tail -n 1 | cut -d ' ' -f 1 | grep -q i".encode() + b"\0"
+        new = f"test -x /usr/bin/{package}".encode() + b"\0"
+        if payload.count(old) != 1 or len(new) > len(old):
+            raise ValueError(f"Unexpected Connect plugin package probe for {package}")
+        payload = payload.replace(old, new.ljust(len(old), b"\0"), 1)
+    connect.write_bytes(payload)
+
+    # Use a dedicated icon name so other GTK icon themes cannot select GNOME's menu emblem.
+    for plugin in ("libsmenu.so", "libnmenu.so"):
+        menu = connect.with_name(plugin)
+        payload = menu.read_bytes()
+        old_icon, pi_icon = b"\0start-here\0", b"\0rp-pi-menu\0"
+        if payload.count(old_icon) != 1:
+            raise ValueError(f"Unexpected menu icon reference in {plugin}")
+        menu.write_bytes(payload.replace(old_icon, pi_icon, 1))
+
+    icons = root / "usr/share/icons"
+    for source in sorted((icons / "PiXtrix").glob("*/places/start-here.*")):
+        target = icons / "hicolor" / source.relative_to(icons / "PiXtrix").parent / (
+            "rp-pi-menu" + source.suffix
+        )
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+
     replacements = {
         "usr/share/xgreeters/pi-greeter-x.desktop": {"/usr/sbin/pi-greeter": "/usr/bin/pi-greeter"},
         "etc/lightdm/pi-greeter.conf": {"/usr/share/rpd-wallpaper/RPiSystem.png":
-                                      "/usr/share/rpd-wallpaper/coast.jpg",
+                                      "/usr/share/rpd-wallpaper/sunrise.jpg",
                                       "/usr/share/raspberrypi-artwork/raspberry-pi-logo.png":
                                       "/usr/share/rpd-wallpaper/raspberry-pi-logo.png"},
         "etc/xdg/pcmanfm/default/pcmanfm.conf": {"x-terminal-emulator": "lxterminal",
-                                                "wallpaper_mode=0": "wallpaper_mode=crop\nwallpaper=/usr/share/rpd-wallpaper/coast.jpg"},
+                                                "wallpaper_mode=0": "wallpaper_mode=crop\nwallpaper=/usr/share/rpd-wallpaper/sunrise.jpg"},
     }
     for location, edits in replacements.items():
         path = root / location

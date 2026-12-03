@@ -111,6 +111,36 @@ for NetworkManager, enable `NetworkManager.service` if it is disabled. Enable
 To test from a local TTY as a normal user with the systemd user session active,
 run `rpd-arch-session`.
 
+## Small screens and desktop upgrades
+
+After installing release 8, sign out and select **Raspberry Pi Desktop** again.
+Use **Preferences → Screens** or `rpcc screens` for labwc outputs. The session
+uses kanshi to apply the profiles saved by the Screens page.
+
+On first login after the update, the session raises old PCManFM monitor
+profiles with a top margin below 48 pixels. Existing icon positions are preserved.
+The desktop, dock and login screen default to Sunrise from the bundled Raspberry
+Pi OS Trixie wallpaper collection. On first login the old Coast default path
+in existing PCManFM profiles is switched to Sunrise. Other wallpaper paths are
+preserved. Browse `/usr/share/rpd-wallpaper` for the rest of the collection.
+Both panel menus use the Raspberry Pi emblem with any GTK icon theme. GTK appearance
+defaults are applied where the user has no explicit value. To choose the Pi
+icons for an existing customized account, run
+`gsettings set org.gnome.desktop.interface icon-theme PiXtrix` and sign in
+again. For a previously customized panel, select the layout again under
+**Control Centre → Defaults** to reapply its widget arrangement.
+
+Raspberry Pi Connect is available from the panel and requires opt-in.
+Choose **Turn On Raspberry Pi Connect**, or run `rpi-connect on` and then
+`rpi-connect signin` as your desktop user. Use `rpi-connect status` to
+check the service after linking your Raspberry Pi ID.
+
+If the volume icon is missing or Volume Control keeps waiting, run
+`pactl info` and
+`systemctl --user status pipewire.service pipewire-pulse.service wireplumber.service`
+in the desktop session. The network, Bluetooth and audio indicators depend on
+the corresponding services and hardware being available.
+
 ## Verification boundaries
 
 The build checks the signed Trixie package index, every vendor package

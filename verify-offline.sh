@@ -18,11 +18,22 @@ for binary in labwc wf-panel-pi pcmanfm rpcc pi-greeter thonny rpicam-hello rpi-
   command -v "$binary"
 done
 test -r /usr/share/wayland-sessions/rpd-arch.desktop
-test -r /usr/share/rpd-wallpaper/coast.jpg
+test -r /usr/share/rpd-wallpaper/sunrise.jpg
+test -r /usr/share/rpd-wallpaper/license-trixie.txt
+test -r /usr/share/icons/hicolor/24x24/places/rp-pi-menu.png
+for menu in libsmenu.so libnmenu.so; do
+  grep -aqF 'rp-pi-menu' "/usr/lib/aarch64-linux-gnu/wf-panel-pi/$menu"
+done
 test -r /usr/share/themes/PiXtrix/gtk-3.0/gtk.css
 test -r /usr/lib/aarch64-linux-gnu/wf-panel-pi/libsmenu.so
 test -r /usr/lib/aarch64-linux-gnu/rpcc/librpcc_about.so
 test -r /usr/lib/rpd-compat/libnma.so.0
+test -r /usr/lib/aarch64-linux-gnu/rpcc/librpcc_raindrop.so
+test -r /usr/lib/systemd/user/rpi-connect-wayvnc.service.d/wayland.conf
+test -x /usr/bin/rpd-desktop
+test -r /usr/share/rpd-arch/applications/rpd-screens.desktop
+test -r /etc/xdg/pcmanfm/default/desktop-items-0.conf
+grep -aqF 'test -x /usr/bin/rpi-connect' /usr/lib/aarch64-linux-gnu/wf-panel-pi/libconnect.so
 echo 'Checking installed Raspberry Pi ELF dependencies...'
 package_paths=$(pacman --config /tmp/pacman-rpd.conf -Qlq rpd-arch)
 link_check_failed=0

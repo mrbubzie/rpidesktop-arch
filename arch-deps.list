@@ -7,7 +7,7 @@ xdg-user-dirs lxmenu-data desktop-file-utils
 gtk3 gtkmm3 gtk-layer-shell libdbusmenu-gtk3 menu-cache
 libnma gcr-4 libsecret libpulse networkmanager nm-connection-editor
 adwaita-icon-theme-legacy noto-fonts ttf-liberation
-dconf procps-ng util-linux libinput xmlstarlet
+dconf gsettings-desktop-schemas procps-ng util-linux libinput xmlstarlet
 # Desktop system integration
 mate-polkit gnome-keyring gvfs gvfs-smb gvfs-nfs gvfs-mtp gvfs-gphoto2
 pipewire pipewire-audio pipewire-pulse pipewire-alsa pipewire-jack wireplumber
