@@ -68,6 +68,8 @@ def target_path(path):
     location = path.as_posix()
     if path.parts[:2] == ("opt", "WidevineCdm"):
         return Path("usr/lib/chromium") / path.relative_to("opt")
+    if location == "usr/share/firefox/distribution/distribution.ini":
+        return Path("usr/share/doc/rpd-arch/firefox/distribution.ini")
     if path.parts[:4] == ("usr", "share", "firefox", "distribution"):
         return Path("usr/lib/firefox") / path.relative_to("usr/share/firefox")
     if location.startswith("usr/sbin/"):
@@ -199,7 +201,7 @@ def install_session(root):
     camera_init.write_text(text.replace(line, line +
         '        "/usr/lib/rpd-camera/share/libcamera/pipeline/rpi/" + platform_dir,\n', 1))
     docs = root / "usr/share/doc/rpd-arch"
-    docs.mkdir(parents=True)
+    docs.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(KIT / "upstream-lock.json", docs / "upstream-lock.json")
 
 

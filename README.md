@@ -30,11 +30,10 @@ Connect and Bookshelf downloads require network access at runtime. The offline i
 | --- | --- |
 | SD Card Copier | The `piclone` launcher clones and verifies unmounted whole disks of equal byte size and logical sector size. It requires a writable removable, USB, or microSD destination and a typed confirmation. |
 | First login | `sudo rpd-provision-user` provisions a standard local account from the console, sets a password and starts the setup wizard at the account's first Raspberry Pi Desktop login. |
-| Browser integration | The Firefox distribution comes from Raspberry Pi's signed package. Chromium gets Raspberry Pi bookmarks, a dedicated launcher, and the vendor ARM64 Widevine CDM in Chromium's bundled component directory. |
+| Browser integration | Firefox uses Arch's distribution settings. The Raspberry Pi extensions are included and its distribution configuration is kept for reference. Chromium gets Raspberry Pi bookmarks, a dedicated launcher, and the vendor ARM64 Widevine CDM in Chromium's bundled component directory. |
 | Hardware settings | The `raspi-config` launcher configures I²C, SPI, UART, camera and display autodetection, Wi-Fi, and Bluetooth on the mounted Pi firmware partition. It preserves other boot settings and saves a backup. |
 
-The build uses Arch Python 3.14 for the pinned AArch64 SimpleJPEG and OpenEXR
-wheels. Picamera2, its V4L2 bindings, and the Pi distribution files use the signed
+The build uses Arch Python 3.14 for the pinned AArch64 SimpleJPEG wheel and Arch’s OpenEXR Python module. Picamera2, its V4L2 bindings, and the Pi distribution files use the signed
 Raspberry Pi archive. The camera library, KMS bindings, PiDNG, and camera CLI
 are built for the target.
 

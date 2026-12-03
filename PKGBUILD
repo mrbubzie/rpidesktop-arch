@@ -1,6 +1,6 @@
 pkgname=rpd-arch
 pkgver=2026.12.03
-pkgrel=3
+pkgrel=4
 pkgdesc='Raspberry Pi OS Trixie Wayland desktop adapted for Arch Linux ARM'
 arch=('aarch64')
 url='https://github.com/raspberrypi-ui/rpd-metas'
@@ -18,10 +18,9 @@ source=(
   'https://files.pythonhosted.org/packages/28/6a/eaa680dc6b51fd82a4cc33d0f50e02b53714a39b7c1daf5751c4ffefd9bd/thonny-5.0.1-py3-none-any.whl'
   'https://archive.raspberrypi.com/debian/pool/main/k/kms++/kms++_0~git20250807.1813ada.orig.tar.xz'
   'https://files.pythonhosted.org/packages/a7/36/4cc31f6a19e1894a98b8405179c590e8e223e0bcbeb1fa13ccb1bcfb45d9/simplejpeg-1.10.1-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl'
-  'https://files.pythonhosted.org/packages/17/5e/110011d7b259c72a12bc8f511cf38ff1257123da39413c4b3f74dd5a6683/openexr-3.5.5-cp314-cp314-manylinux_2_28_aarch64.whl'
   'https://files.pythonhosted.org/packages/c0/65/2670c465c8a63a23eb3a5e5547262e247e1aa2d3889a0a6781da9109d5f7/pidng-4.0.9.tar.gz'
 )
-noextract=('thonny-5.0.1-py3-none-any.whl' 'simplejpeg-1.10.1-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl' 'openexr-3.5.5-cp314-cp314-manylinux_2_28_aarch64.whl')
+noextract=('thonny-5.0.1-py3-none-any.whl' 'simplejpeg-1.10.1-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl')
 sha256sums=(
   '46424498eacf4659fdb1b53ff677817269b6c2f1581da604d93ca147d7b8b325'
   'a60d47518aa39fc946ea288fd51eade228b3a10e3ba9a095e14f2160e6b64b24'
@@ -30,7 +29,6 @@ sha256sums=(
   '94eb9fc3d9f45acffcda51c17e75f56bb4b14427fee0467e14fb4f6210c33041'
   'f986d4626b017e63bedb43d1ce3a14b7868f484ceff965a0b4a3d57ee93141d7'
   '62dce860ee234ce8ac9281632f11bd91c35ed279c30da9a7388b7727a6c8577b'
-  'f7d76c0c2f1ddc8e7b1e2aa2a448d035b1a54b51d8f231b9bef3001248407630'
   '560eb008086f8a715fd9e1ab998817a7d4c8500a7f161b9ce6af5ab27501f82c'
 )
 backup=(
@@ -71,7 +69,7 @@ package() {
   mkdir -p "$pkgdir$site_packages"
   mv "$pkgdir/usr/lib/python3/dist-packages/"* "$pkgdir$site_packages/"
   rmdir "$pkgdir/usr/lib/python3/dist-packages" "$pkgdir/usr/lib/python3"
-  for wheel in "$srcdir"/simplejpeg-*.whl "$srcdir"/openexr-*.whl "$srcdir"/pidng-4.0.9/dist/*.whl; do
+  for wheel in "$srcdir"/simplejpeg-*.whl "$srcdir"/pidng-4.0.9/dist/*.whl; do
     python -m installer --destdir="$pkgdir" "$wheel"
   done
   install -Dm644 "$srcdir/bookshelf/debian/copyright" "$pkgdir/usr/share/licenses/rpd-arch/rp-bookshelf"

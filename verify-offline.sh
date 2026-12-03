@@ -44,7 +44,10 @@ python -c "from importlib.metadata import version; print(version('thonny'))"
 test -r /usr/lib/packagekit-backend/libpk_backend_alpm.so
 python -c 'import libcamera, picamera2, pykms, simplejpeg, OpenEXR, videodev2; from pidng.core import PICAM2DNG'
 test -r /usr/lib/chromium/WidevineCdm/_platform_specific/linux_arm64/libwidevinecdm.so
-test -r /usr/lib/firefox/distribution/distribution.ini
+test "$(pacman -Qqo /usr/lib/firefox/distribution/distribution.ini)" = firefox
+test -r /usr/share/doc/rpd-arch/firefox/distribution.ini
+openexr_module=$(python -c 'import OpenEXR; print(OpenEXR.__file__)')
+test "$(pacman -Qqo "$openexr_module")" = openexr
 test -r /etc/chromium/policies/managed/rpd-arch-bookmarks.json
 raspi-config --hardware --help >/dev/null
 piclone --help >/dev/null

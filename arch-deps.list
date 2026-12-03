@@ -38,6 +38,6 @@ packagekit libpackagekit-glib dbus-glib libnotify
 chromium zenity
 # Picamera2, DRM preview and browser content module
 python-av python-libarchive-c python-piexif python-pillow python-tqdm python-jsonschema python-prctl
-fmt libevdev nspr
+fmt libevdev nspr openexr
 # Boot provisioning and disk copy desktop tools
 shadow
