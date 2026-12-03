@@ -22,6 +22,9 @@ test -r /usr/share/rpd-wallpaper/coast.jpg
 test -r /usr/share/themes/PiXtrix/gtk-3.0/gtk.css
 test -r /usr/lib/aarch64-linux-gnu/wf-panel-pi/libsmenu.so
 test -r /usr/lib/aarch64-linux-gnu/rpcc/librpcc_about.so
+echo 'Checking installed Raspberry Pi ELF dependencies...'
+package_paths=$(pacman --config /tmp/pacman-rpd.conf -Qlq rpd-arch)
+link_check_failed=0
 while IFS= read -r path; do
   [[ -f $path && ! -L $path ]] || continue
   case "$path" in
@@ -34,10 +37,14 @@ while IFS= read -r path; do
     continue
   fi
   if ! result=$(ldd "$path" 2>&1) || [[ $result == *"not found"* ]]; then
-    printf '%s\n%s\n' "$path" "$result" >&2
-    exit 1
+    printf '%s\n' "$path" >&2
+    grep -F 'not found' <<< "$result" >&2 || printf '%s\n' "$result" >&2
+    link_check_failed=1
   fi
-done < <(pacman -Qlq rpd-arch)
+done <<< "$package_paths"
+if (( link_check_failed )); then
+  exit 1
+fi
 labwc --version
 rpicam-hello --version
 python -c "from importlib.metadata import version; print(version('thonny'))"

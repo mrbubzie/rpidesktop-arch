@@ -41,3 +41,6 @@ python-av python-libarchive-c python-piexif python-pillow python-tqdm python-jso
 fmt libevdev nspr openexr
 # Boot provisioning and disk copy desktop tools
 shadow
+
+# The Raspberry Pi desktop binaries use the libxml2.so.2 ABI.
+libxml2-legacy
