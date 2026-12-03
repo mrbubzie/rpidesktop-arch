@@ -1,0 +1,13 @@
+#!/bin/sh
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP
+xdg-user-dirs-update
+xsettingsd -c /etc/xdg/rpd-arch/xsettingsd.conf &
+/usr/lib/mate-polkit/polkit-mate-authentication-agent-1 &
+pcmanfm --desktop --profile=default &
+wf-panel-pi &
+kanshi &
+
+pending="$HOME/.config/rpd-arch/first-login"
+if [ -f "$pending" ]; then
+    (piwiz && rm -f -- "$pending") &
+fi

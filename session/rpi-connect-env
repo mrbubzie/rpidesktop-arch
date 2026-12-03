@@ -1,0 +1,12 @@
+#!/bin/sh
+# systemd's locale service supplies the system XKB settings on Arch.
+xkb_setting() {
+    busctl get-property org.freedesktop.locale1 /org/freedesktop/locale1 \
+        org.freedesktop.locale1 "$1" 2>/dev/null | sed -n 's/^s "\(.*\)"$/\1/p'
+}
+XKB_DEFAULT_MODEL=${XKB_DEFAULT_MODEL:-$(xkb_setting X11Model)}
+XKB_DEFAULT_LAYOUT=${XKB_DEFAULT_LAYOUT:-$(xkb_setting X11Layout)}
+XKB_DEFAULT_VARIANT=${XKB_DEFAULT_VARIANT:-$(xkb_setting X11Variant)}
+XKB_DEFAULT_OPTIONS=${XKB_DEFAULT_OPTIONS:-$(xkb_setting X11Options)}
+export XKB_DEFAULT_MODEL XKB_DEFAULT_LAYOUT XKB_DEFAULT_VARIANT XKB_DEFAULT_OPTIONS
+exec "$@"

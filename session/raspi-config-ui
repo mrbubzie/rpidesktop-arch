@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+while feature=$(zenity --list --height=380 --title='Raspberry Pi Hardware Configuration' \
+    --column='Firmware setting' i2c spi uart camera-auto-detect display-auto-detect wifi bluetooth); do
+    value=$(zenity --list --title="$feature" --column='Value' on off default) || continue
+    case "$feature" in i2c|spi|uart|camera-auto-detect|display-auto-detect|wifi|bluetooth) ;; *) exit 2 ;; esac
+    case "$value" in on|off|default) ;; *) exit 2 ;; esac
+    lxterminal -e "sudo /usr/bin/rpd-hardware set $feature $value"
+done

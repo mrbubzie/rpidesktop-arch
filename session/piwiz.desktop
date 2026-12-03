@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Raspberry Pi Desktop Setup
+Comment=Configure the desktop on an existing Arch Linux ARM installation
+Exec=piwiz
+Icon=preferences-system
+Terminal=false
+Categories=Settings;DesktopSettings;

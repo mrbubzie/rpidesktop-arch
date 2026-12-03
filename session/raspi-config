@@ -1,0 +1,38 @@
+#!/bin/sh
+if [ "$#" -eq 0 ]; then
+    exec raspi-config-ui
+fi
+if [ "$1" = --hardware ]; then
+    shift
+    exec rpd-hardware "$@"
+fi
+# Read-only probes used by the Raspberry Pi panel plugins.
+if [ "${1:-}" = nonint ]; then
+    case "${2:-}" in
+        do_i2c|do_spi)
+            case "${3:-}" in
+                0) state=on ;;
+                1) state=off ;;
+                *) exit 2 ;;
+            esac
+            feature=${2#do_}
+            exec rpd-hardware set "$feature" "$state"
+            ;;
+        is_cmfive)
+            grep -aq 'raspberrypi,5-compute-module' /proc/device-tree/compatible 2>/dev/null
+            exit $?
+            ;;
+        has_analog)
+            grep -qi 'headphones' /proc/asound/cards 2>/dev/null
+            exit $?
+            ;;
+        get_wifi_country)
+            region=$(iw reg get 2>/dev/null | sed -n 's/^country \([A-Z][A-Z]\):.*/\1/p' | head -n 1)
+            [ -n "$region" ] || exit 1
+            [ "${3:-0}" != 0 ] || printf '%s\n' "$region"
+            exit 0
+            ;;
+    esac
+fi
+echo 'Run raspi-config --hardware --help for supported Arch settings.' >&2
+exit 2
