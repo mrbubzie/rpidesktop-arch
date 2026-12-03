@@ -46,7 +46,13 @@ done <<< "$package_paths"
 if (( link_check_failed )); then
   exit 1
 fi
-labwc --version
+labwc_binary=$(readlink -f "$(command -v labwc)")
+labwc_capabilities=$(getcap "$labwc_binary")
+if [[ ${labwc_capabilities#"$labwc_binary "} == cap_sys_nice=ep ]]; then
+  # Docker omits CAP_SYS_NICE. Clear it on the disposable container's copy.
+  setcap -r "$labwc_binary"
+fi
+"$labwc_binary" --version
 rpicam-hello --version
 python -c "from importlib.metadata import version; print(version('thonny'))"
 test -r /usr/lib/packagekit-backend/libpk_backend_alpm.so
