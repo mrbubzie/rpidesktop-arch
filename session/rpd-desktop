@@ -1,0 +1,115 @@
+#!/usr/bin/python
+"""Keep the desktop or wallpaper running as Control Centre changes its mode."""
+
+from configparser import ConfigParser
+from pathlib import Path
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+runtime = Path(os.environ["XDG_RUNTIME_DIR"])
+socket = runtime / os.environ["WAYLAND_DISPLAY"]
+pcmanfm = config / "pcmanfm/default"
+
+
+def read_config(*paths):
+    settings = ConfigParser(interpolation=None, strict=False)
+    settings.read(paths)
+    return settings
+
+
+def replace_config(path, text):
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as file:
+        file.write(text)
+    Path(file.name).replace(path)
+
+
+def prepare_config():
+    gtk = config / "gtk-3.0/settings.ini"
+    gtk.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with gtk.open("x") as file:
+            with open("/etc/xdg/rpd-arch/gtk-3.0/settings.ini") as defaults:
+                shutil.copyfileobj(defaults, file)
+    except FileExistsError:
+        pass
+
+    state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+    appearance_marker = state / "rpd-arch/sunrise-v1"
+    if not appearance_marker.exists():
+        for path in [pcmanfm / "pcmanfm.conf", *pcmanfm.glob("desktop-items-*.conf")]:
+            if path.is_symlink() or not path.is_file():
+                continue
+            text = path.read_text()
+            updated = re.sub(
+                r"(?m)^(wallpaper(?:\d*)[ \t]*=[ \t]*)/usr/share/rpd-wallpaper/coast\.jpg$",
+                r"\g<1>/usr/share/rpd-wallpaper/sunrise.jpg",
+                text,
+            )
+            if text != updated:
+                replace_config(path, updated)
+        appearance_marker.parent.mkdir(parents=True, exist_ok=True)
+        appearance_marker.touch()
+
+    marker = state / "rpd-arch/desktop-margin-v1"
+    if marker.exists():
+        return
+    for path in pcmanfm.glob("desktop-items-*.conf"):
+        if path.is_symlink() or not path.is_file():
+            continue
+        text = path.read_text()
+        section = re.search(r"(?ms)^\[\*\][ \t]*\n.*?(?=^\[|\Z)", text)
+        if not section:
+            continue
+        contents = section[0]
+        margin = re.search(r"(?m)^tmargin[ \t]*=[ \t]*(.*)$", contents)
+        if margin:
+            try:
+                if int(margin[1]) >= 48:
+                    continue
+            except ValueError:
+                pass
+            contents = contents[:margin.start()] + "tmargin=48" + contents[margin.end():]
+        else:
+            contents = contents.replace("\n", "\ntmargin=48\n", 1)
+        replace_config(path, text[:section.start()] + contents + text[section.end():])
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.touch()
+
+
+def desktop_command():
+    settings = read_config("/etc/xdg/pcmanfm/default/pcmanfm.conf", pcmanfm / "pcmanfm.conf")
+    if settings.get("ui", "use_swaybg", fallback="0") not in {"1", "true"}:
+        return ["pcmanfm", "--desktop", "--profile=default"]
+    # The vendor Control Centre stores its shared wallpaper in desktop-items-0.conf.
+    wallpaper = read_config(
+        "/etc/xdg/pcmanfm/default/desktop-items-0.conf", pcmanfm / "desktop-items-0.conf"
+    )
+    mode = wallpaper.get("*", "wallpaper_mode", fallback="crop")
+    colour = wallpaper.get("*", "desktop_bg", fallback="#161d29")
+    if mode == "color":
+        return ["swaybg", "--color", colour]
+    image = wallpaper.get("*", "wallpaper", fallback="/usr/share/rpd-wallpaper/sunrise.jpg")
+    if not Path(image).is_file():
+        image = "/usr/share/rpd-wallpaper/sunrise.jpg"
+    mode = {"crop": "fill", "fit": "fit", "stretch": "stretch",
+            "center": "center", "tile": "tile"}.get(mode, "fill")
+    return ["swaybg", "--mode", mode, "--image", image]
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--prepare"]:
+        prepare_config()
+        raise SystemExit
+    while socket.is_socket():
+        with subprocess.Popen(desktop_command()) as desktop:
+            while desktop.poll() is None and socket.is_socket():
+                time.sleep(0.5)
+            if desktop.poll() is None:
+                desktop.terminate()
+        time.sleep(0.5)

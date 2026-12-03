@@ -1,11 +1,28 @@
 #!/bin/sh
-dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP XDG_DATA_DIRS
 xdg-user-dirs-update
+systemctl --user start pipewire.socket pipewire-pulse.socket
+systemctl --user start --no-block wireplumber.service
+if systemctl --user is-enabled --quiet rpi-connect.service; then
+    systemctl --user start --no-block rpi-connect.service rpi-connect-wayvnc.service
+fi
+rpd-desktop --prepare
+if [ -z "$(dconf read /org/gnome/desktop/interface/icon-theme)" ]; then
+    gsettings set org.gnome.desktop.interface icon-theme PiXtrix
+fi
+if [ -z "$(dconf read /org/gnome/desktop/interface/gtk-theme)" ]; then
+    gsettings set org.gnome.desktop.interface gtk-theme PiXtrix
+fi
 xsettingsd -c /etc/xdg/rpd-arch/xsettingsd.conf &
 /usr/lib/mate-polkit/polkit-mate-authentication-agent-1 &
-pcmanfm --desktop --profile=default &
+rpd-desktop &
+config="${XDG_CONFIG_HOME:-$HOME/.config}/kanshi/config"
+mkdir -p -- "${config%/*}"
+if [ ! -e "$config" ]; then
+    (set -C; printf '%s\n' '# Display profiles are saved by Control Centre.' > "$config")
+fi
+kanshi -c "$config" &
 wf-panel-pi &
-kanshi &
 
 pending="$HOME/.config/rpd-arch/first-login"
 if [ -f "$pending" ]; then
