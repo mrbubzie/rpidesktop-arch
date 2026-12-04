@@ -1,6 +1,6 @@
 pkgname=rpd-arch
 pkgver=2026.12.03
-pkgrel=18
+pkgrel=21
 pkgdesc='Raspberry Pi OS Trixie Wayland desktop adapted for Arch Linux ARM'
 arch=('aarch64')
 url='https://github.com/raspberrypi-ui/rpd-metas'
@@ -11,6 +11,8 @@ provides=('pcmanfm' 'rpi-connect' 'thonny' 'rpicam-apps')
 options=('!strip' '!debug')
 makedepends=('boost' 'meson' 'ninja' 'python-yaml' 'python-ply' 'python-jinja' 'python-installer' 'python-build' 'python-wheel' 'pybind11' 'patchelf')
 source=(
+  'https://archive.raspberrypi.com/debian/pool/main/g/gui-updater/gui-updater_1.7.tar.xz'
+  'https://archive.raspberrypi.com/debian/pool/main/p/pplug-bluetooth/pplug-bluetooth_1.15.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/m/mate-polkit/mate-polkit_1.26.1-3+rpt3_arm64.deb'
   'https://archive.raspberrypi.com/debian/pool/main/m/mate-polkit/mate-polkit-common_1.26.1-3+rpt3_all.deb'
   'https://archive.raspberrypi.com/debian/pool/main/p/pipanel/pipanel_2.28.tar.xz'
@@ -32,6 +34,8 @@ source=(
 )
 noextract=('mate-polkit_1.26.1-3+rpt3_arm64.deb' 'mate-polkit-common_1.26.1-3+rpt3_all.deb' 'thonny-5.0.1-py3-none-any.whl' 'simplejpeg-1.10.1-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl')
 sha256sums=(
+  '4313c58f66ebc5d09b23502a74f8d8ad06a6c493a46d2f384663fb4ce5bfa9f1'
+  '63d73a1b9d713867913c0b13dde7e53790b1f834f2648ae063909dc0293e121b'
   '392796c0645ac6c58632e1268359f9f9442a4e5b6fdced164bfd65657525ddcb'
   '7cf1d4e58115fe6cffff0f5c771d1fdca6f5204b3fda3f4f6682a10b105e7dd0'
   '7b9c36974d3e8b817091d673ffbdfa0c3dd2e4ab4a54a2d77beca2085a6bb532'
@@ -66,6 +70,8 @@ backup=(
 )
 
 prepare() {
+  patch --directory="$srcdir/gui-updater" --strip=1 < "$startdir/ports/arch-gui-updater.patch"
+  patch --directory="$srcdir/pplug-bluetooth" --strip=1 < "$startdir/ports/arch-bluetooth.patch"
   patch --directory="$srcdir/appset" --strip=1 < "$startdir/ports/pipanel-dock-osk.patch"
   patch --directory="$srcdir/pi-greeter" --strip=1 < "$startdir/ports/pi-greeter-session.patch"
   patch --directory="$srcdir/rp-prefapps" --strip=1 < "$startdir/ports/arch-prefapps.patch"
@@ -76,6 +82,12 @@ prepare() {
 }
 
 build() {
+  cc -std=gnu17 $CPPFLAGS $CFLAGS $LDFLAGS \
+    '-DGETTEXT_PACKAGE="gui-updater"' '-DPACKAGE_LOCALE_DIR="/usr/share/locale"' \
+    '-DPACKAGE_DATA_DIR="/usr/share/gui-updater"' \
+    $(pkg-config --cflags gtk+-3.0) "$srcdir/gui-updater/src/updater.c" \
+    $(pkg-config --libs gtk+-3.0) -o "$srcdir/gui-updater-arch"
+
   cc -std=gnu17 -D_GNU_SOURCE $CPPFLAGS $CFLAGS $LDFLAGS \
     '-DGETTEXT_PACKAGE="pi-greeter"' '-DLOCALEDIR="/usr/share/locale"' \
     '-DGREETER_DATA_DIR="/usr/share/pi-greeter"' '-DCONFIG_FILE="/etc/lightdm/pi-greeter.conf"' \
@@ -106,6 +118,21 @@ build() {
     $(pkg-config --cflags gtkmm-3.0 gtk-layer-shell-0) -I"$panel_headers" \
     "$updater_src/updater.cpp" "$srcdir/rpd-updater.o" \
     $(pkg-config --libs gtkmm-3.0 gtk-layer-shell-0) -o "$srcdir/libupdater.so"
+
+  local bluetooth_src="$srcdir/pplug-bluetooth/src"
+  local -a bluetooth_defines=(
+    '-DPACKAGE_DATA_DIR="/usr/share/wf-panel-pi"'
+    '-DGETTEXT_PACKAGE="wfplug_bluetooth"'
+    '-DPACKAGE_LOCALE_DIR="/usr/share/locale"'
+    '-DPLUGIN_NAME="bluetooth"'
+  )
+  cc -std=gnu17 -D_GNU_SOURCE -fPIC $CPPFLAGS $CFLAGS "${bluetooth_defines[@]}" \
+    $(pkg-config --cflags gtk+-3.0 gtk-layer-shell-0) -I"$panel_headers" \
+    -c "$bluetooth_src/bluetooth.c" -o "$srcdir/rpd-bluetooth.o"
+  c++ -std=c++17 -D_GNU_SOURCE -fPIC -shared $CPPFLAGS $CXXFLAGS $LDFLAGS "${bluetooth_defines[@]}" \
+    $(pkg-config --cflags gtkmm-3.0 gtk-layer-shell-0) -I"$panel_headers" \
+    "$bluetooth_src/bluetooth.cpp" "$srcdir/rpd-bluetooth.o" \
+    $(pkg-config --libs gtkmm-3.0 gtk-layer-shell-0) -o "$srcdir/libbluetooth.so"
 
   local menu_src="$srcdir/pplug-menu/src"
   local -a menu_defines=(
@@ -155,9 +182,23 @@ package() {
   dpkg-deb -x "$srcdir/mate-polkit_1.26.1-3+rpt3_arm64.deb" "$mate_payload"
   dpkg-deb -x "$srcdir/mate-polkit-common_1.26.1-3+rpt3_all.deb" "$mate_payload"
   install -Dm755 "$mate_payload/usr/libexec/polkit-mate-authentication-agent-1" \
-    "$pkgdir/usr/libexec/polkit-mate-authentication-agent-1"
-  install -d "$pkgdir/usr/share/locale"
-  cp -a "$mate_payload/usr/share/locale/." "$pkgdir/usr/share/locale/"
+    "$pkgdir/usr/libexec/rpd-mate-authentication-agent"
+  # Relocate only the pinned binary's gettext directory to avoid sharing
+  # file ownership with an installed Arch mate-polkit package.
+  python - "$pkgdir/usr/libexec/rpd-mate-authentication-agent" <<'PYTHON'
+from pathlib import Path
+import sys
+
+agent = Path(sys.argv[1])
+original = b"/usr/share/locale\0"
+private = b"/usr/lib/rpd-l10n\0"
+data = agent.read_bytes()
+if len(original) != len(private) or data.count(original) != 1:
+    raise SystemExit("Unexpected gettext directory in Raspberry Pi MATE agent")
+agent.write_bytes(data.replace(original, private))
+PYTHON
+  install -d "$pkgdir/usr/lib/rpd-l10n"
+  cp -a "$mate_payload/usr/share/locale/." "$pkgdir/usr/lib/rpd-l10n/"
   install -Dm644 "$mate_payload/usr/share/doc/mate-polkit/copyright" \
     "$pkgdir/usr/share/licenses/rpd-arch/mate-polkit"
   cp -a "$startdir/staged/." "$srcdir/camera-image/." "$pkgdir/"
@@ -166,6 +207,10 @@ package() {
   install -m755 "$srcdir/pi-greeter-arch" "$pkgdir/usr/bin/pi-greeter"
   install -m755 "$srcdir/prefapps-build/src/rp-prefapps" "$pkgdir/usr/bin/rp-prefapps"
   install -m755 "$srcdir/libsmenu.so" "$pkgdir/usr/lib/aarch64-linux-gnu/wf-panel-pi/libsmenu.so"
+  install -m755 "$srcdir/gui-updater-arch" "$pkgdir/usr/bin/gui-updater"
+  install -Dm644 "$srcdir/gui-updater/data/gui-updater.ui" "$pkgdir/usr/share/gui-updater/gui-updater.ui"
+  install -Dm644 "$srcdir/pplug-updater/data/lxplug-updater.ui" "$pkgdir/usr/share/wf-panel-pi/ui/lxplug-updater.ui"
+  install -m755 "$srcdir/libbluetooth.so" "$pkgdir/usr/lib/aarch64-linux-gnu/wf-panel-pi/libbluetooth.so"
   install -m755 "$srcdir/libupdater.so" "$pkgdir/usr/lib/aarch64-linux-gnu/wf-panel-pi/libupdater.so"
   install -m755 "$srcdir/rpcc-build/src/rpcc" "$pkgdir/usr/bin/rpcc"
   install -m755 "$srcdir/rasputin-build/src/librpcc_rasputin.so" \

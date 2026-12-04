@@ -149,7 +149,7 @@ def install_session(root):
         "piclone.desktop": "usr/share/applications/piclone.desktop",
         "rpi-connect-env": "usr/bin/rpi-connect-env",
         "connect-wayland.conf": "usr/lib/systemd/user/rpi-connect-wayvnc.service.d/wayland.conf",
-        "gui-updater": "usr/bin/gui-updater",
+        "rpd-bluetooth": "usr/bin/rpd-bluetooth",
         "rpd-system-upgrade": "usr/bin/rpd-system-upgrade",
         "rpd-system-updates.desktop": "usr/share/applications/rpd-system-updates.desktop",
         "rpd-keyboard-layout": "usr/bin/rpd-keyboard-layout",

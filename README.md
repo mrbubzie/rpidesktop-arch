@@ -221,8 +221,33 @@ visibility manually. The setting applies to the logged-in Wayland desktop.
 
 ### Desktop authentication
 
-Fix 18 starts Raspberry Pi's own GTK MATE PolicyKit agent, version
+Fix 19 starts Raspberry Pi's own GTK MATE PolicyKit agent, version
 `1.26.1-3+rpt3` from the Raspberry Pi Bookworm archive. The build includes
-the original agent and translations and starts it from the labwc session.
+the agent and translations in private paths to coexist with Arch's
+`mate-polkit` package. The agent starts from the labwc session.
 Sign out and back in after upgrading to load it. It uses the desktop GTK
 theme and controls how eligible account names are displayed.
+
+### Fix 20
+
+**Show Updates** opens a graphical package list with installed and available
+versions. **Install Updates** opens the same window and prompts for
+confirmation after checking for updates. The graphical installer uses
+PolicyKit and a full pacman system upgrade. It shows the transaction log and
+offers a restart when the running kernel's package files have been replaced.
+
+The Bluetooth panel action can enable and start Arch's `bluetooth.service`
+and unblock and power on the adapter. Firmware overlays are configured
+separately and require rebooting to take effect.
+
+The greeter wallpaper follows the shared PCManFM wallpaper or, with separate
+wallpapers, the first enabled display. Sign in once after updating to publish
+the wallpaper, then sign out to see it on the login screen.
+
+### Fix 21 updater
+
+The build now uses Raspberry Pi OS's `gui-updater` 1.7 source and its
+original GTK layout files for Available Updates and installation progress.
+The Arch port substitutes `checkupdates` and a full pacman upgrade for the
+package backend. The progress bar pulses while pacman runs and the completion
+dialog can offer a reboot after a kernel upgrade.

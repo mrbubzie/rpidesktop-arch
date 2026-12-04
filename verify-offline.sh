@@ -14,11 +14,17 @@ Server = file://$bundle/repo
 CONFIG
 pacman --disable-sandbox-filesystem --config /tmp/pacman-rpd.conf -Syyuu --needed --noconfirm base rpd-arch
 
-for binary in labwc wf-panel-pi pcmanfm rpcc pi-greeter rp-prefapps thonny rpicam-hello rpi-connect pi-packages gui-updater rp-bookshelf piclone raspi-config rpd-provision-user rpd-chromium checkupdates rpd-system-upgrade; do
+for binary in labwc wf-panel-pi pcmanfm rpcc pi-greeter rp-prefapps thonny rpicam-hello rpi-connect pi-packages gui-updater rp-bookshelf piclone raspi-config rpd-provision-user rpd-chromium checkupdates rpd-system-upgrade rpd-bluetooth; do
   command -v "$binary"
 done
 test -r /usr/share/wayland-sessions/rpd-arch.desktop
-test -x /usr/libexec/polkit-mate-authentication-agent-1
+test -x /usr/libexec/rpd-mate-authentication-agent
+test -r /usr/lib/rpd-l10n/fr/LC_MESSAGES/mate-polkit.mo
+grep -aqF /usr/lib/rpd-l10n /usr/libexec/rpd-mate-authentication-agent
+if pacman -Qlq rpd-arch | grep '/usr/share/locale/.*/mate-polkit[.]mo$'; then
+  echo 'The bundled MATE agent must keep translations in its private directory.' >&2
+  exit 1
+fi
 test -x /usr/bin/rpd-osk
 test -r /usr/lib/systemd/user/rpd-osk.service
 grep -aqF "On-screen keyboard" /usr/lib/aarch64-linux-gnu/rpcc/librpcc_pipanel.so
@@ -61,7 +67,12 @@ for launcher in "${launchers[@]}"; do
 done
 grep -aqF 'test -x /usr/bin/rpi-connect' /usr/lib/aarch64-linux-gnu/wf-panel-pi/libconnect.so
 test -r /usr/share/applications/rpd-system-updates.desktop
+test -r /usr/share/gui-updater/gui-updater.ui
+test -r /usr/share/wf-panel-pi/ui/lxplug-updater.ui
+grep -aqF /usr/bin/pacman /usr/bin/gui-updater
 grep -aqF /usr/bin/checkupdates /usr/lib/aarch64-linux-gnu/wf-panel-pi/libupdater.so
+grep -aqF /usr/bin/gui-updater /usr/lib/aarch64-linux-gnu/wf-panel-pi/libupdater.so
+grep -aqF /usr/bin/rpd-bluetooth /usr/lib/aarch64-linux-gnu/wf-panel-pi/libbluetooth.so
 echo 'Checking installed Raspberry Pi ELF dependencies...'
 package_paths=$(pacman --config /tmp/pacman-rpd.conf -Qlq rpd-arch)
 link_check_failed=0
