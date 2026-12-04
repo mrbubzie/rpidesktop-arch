@@ -9,15 +9,15 @@
              g_key_file_remove_key (kf, "panel", "widgets_right", NULL);
              g_key_file_set_string (kf, "dock", "widgets_left", "nmenu spacing0 tlist");
              g_key_file_remove_key (kf, "dock", "widgets_right", NULL);
-@@ -905,7 +905,7 @@
-     restart_desktop ();
+@@ -880,7 +880,7 @@
+     kf = g_key_file_new ();
+     g_key_file_load_from_file (kf, user_config_file, G_KEY_FILE_KEEP_COMMENTS | G_KEY_FILE_KEEP_TRANSLATIONS, NULL);
  
-     // set the theme colours
 -    if (style)
 +    if (style == 2)
      {
-         gdk_rgba_parse (&cur_conf.bar_colour[0], "rgba(0,0,0,0)");
-         gdk_rgba_parse (&cur_conf.bar_colour[1], "rgba(0,0,0,0)");
+         g_key_file_set_integer (kf, "places", "places_trash", 1);
+         g_key_file_set_integer (kf, "ui", "use_swaybg", TRUE);
 --- a/src/desktop.c
 +++ b/src/desktop.c
 @@ -666,6 +666,44 @@
