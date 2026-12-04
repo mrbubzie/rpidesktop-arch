@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -eEuo pipefail
+trap 'status=$?; printf "Offline verification failed at line %s (exit %s): %s\n" "$LINENO" "$status" "$BASH_COMMAND" >&2' ERR
 bundle=$(realpath "$1")
 cd "$bundle"
 sha256sum --quiet --strict -c SHA256SUMS
@@ -44,7 +45,13 @@ test -x /usr/bin/rpd-osk
 test -r /usr/lib/systemd/user/rpd-osk.service
 grep -aqF "On-screen keyboard" /usr/lib/aarch64-linux-gnu/rpcc/librpcc_pipanel.so
 test -r /usr/share/pi-greeter/pi-greeter.glade
-lightdm_config=$(lightdm --show-config)
+lightdm_status=0
+lightdm_config=$(lightdm --show-config 2>&1) || lightdm_status=$?
+printf '%s\n' "$lightdm_config"
+if (( lightdm_status > 1 )); then
+  exit "$lightdm_status"
+fi
+# Validate the effective settings even if the config dump returns status 1.
 grep -Fq 'sessions-directory=/usr/share/rpd-arch/wayland-sessions:' <<< "$lightdm_config"
 grep -Eq 'greeter-session=pi-greeter-x$' <<< "$lightdm_config"
 grep -Eq 'greeters-directory=.*:/usr/share/xgreeters$' <<< "$lightdm_config"
