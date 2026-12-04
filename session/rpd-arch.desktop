@@ -1,8 +1,5 @@
 [Desktop Entry]
 Name=Raspberry Pi Desktop
-Comment=Raspberry Pi Desktop on labwc
 Exec=/usr/bin/rpd-arch-session
-TryExec=/usr/bin/rpd-arch-session
 Type=Application
-DesktopNames=labwc
 X-LightDM-Session-Type=wayland
