@@ -251,3 +251,12 @@ original GTK layout files for Available Updates and installation progress.
 The Arch port substitutes `checkupdates` and a full pacman upgrade for the
 package backend. The progress bar pulses while pacman runs and the completion
 dialog can offer a reboot after a kernel upgrade.
+
+### Fix 22
+
+The offline bundle includes `fakeroot`, which Arch's `checkupdates` needs
+at runtime. Both updater launchers use the same update check.
+
+Wallpaper sync uses the same GDK output names and GLib configuration
+format as the desktop. It continues when the desktop renderer restarts
+and publishes any last saved change at session shutdown.

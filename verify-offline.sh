@@ -14,7 +14,7 @@ Server = file://$bundle/repo
 CONFIG
 pacman --disable-sandbox-filesystem --config /tmp/pacman-rpd.conf -Syyuu --needed --noconfirm base rpd-arch
 
-for binary in labwc wf-panel-pi pcmanfm rpcc pi-greeter rp-prefapps thonny rpicam-hello rpi-connect pi-packages gui-updater rp-bookshelf piclone raspi-config rpd-provision-user rpd-chromium checkupdates rpd-system-upgrade rpd-bluetooth; do
+for binary in labwc wf-panel-pi pcmanfm rpcc pi-greeter rp-prefapps thonny rpicam-hello rpi-connect pi-packages gui-updater rp-bookshelf piclone raspi-config rpd-provision-user rpd-chromium checkupdates fakeroot rpd-system-upgrade rpd-bluetooth; do
   command -v "$binary"
 done
 test -r /usr/share/wayland-sessions/rpd-arch.desktop
@@ -68,6 +68,8 @@ done
 grep -aqF 'test -x /usr/bin/rpi-connect' /usr/lib/aarch64-linux-gnu/wf-panel-pi/libconnect.so
 test -r /usr/share/applications/rpd-system-updates.desktop
 test -r /usr/share/gui-updater/gui-updater.ui
+test "$(fakeroot -- id -u)" = 0
+python -c 'import gi; gi.require_version("Gdk", "3.0"); from gi.repository import Gdk, GLib' 
 test -r /usr/share/wf-panel-pi/ui/lxplug-updater.ui
 grep -aqF /usr/bin/pacman /usr/bin/gui-updater
 grep -aqF /usr/bin/checkupdates /usr/lib/aarch64-linux-gnu/wf-panel-pi/libupdater.so
