@@ -1,0 +1,8 @@
+[Unit]
+Description=Raspberry Pi Desktop on-screen keyboard
+
+[Service]
+Type=dbus
+BusName=sm.puri.OSK0
+ExecStart=/usr/bin/squeekboard
+TimeoutStartSec=15

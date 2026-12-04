@@ -14,7 +14,7 @@ if [ -z "$(dconf read /org/gnome/desktop/interface/gtk-theme)" ]; then
     gsettings set org.gnome.desktop.interface gtk-theme PiXtrix
 fi
 xsettingsd -c /etc/xdg/rpd-arch/xsettingsd.conf &
-/usr/bin/lxqt-policykit-agent &
+/usr/libexec/polkit-mate-authentication-agent-1 &
 rpd-desktop &
 config="${XDG_CONFIG_HOME:-$HOME/.config}/kanshi/config"
 mkdir -p -- "${config%/*}"
@@ -23,6 +23,7 @@ if [ ! -e "$config" ]; then
 fi
 kanshi -c "$config" &
 wf-panel-pi &
+rpd-osk &
 
 pending="$HOME/.config/rpd-arch/first-login"
 if [ -f "$pending" ]; then
