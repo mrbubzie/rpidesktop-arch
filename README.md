@@ -208,8 +208,9 @@ Upstream references:
 
 ### Taskbar, dock and on-screen keyboard
 
-Select **Control Centre → Defaults → Taskbar / Dock** to keep a visible top
-taskbar and a bottom dock. If your previous installation is already set to
+Select **Control Centre → Defaults → Taskbar / Dock** for a transparent top
+taskbar, visible top-left launchers and top-right status icons, and a bottom dock.
+This style keeps the desktop icons visible. If your previous installation is already set to
 Taskbar / Dock, switch to Taskbar and back once to apply the updated layout.
 The separate **Dock** style places the controls in the dock.
 
