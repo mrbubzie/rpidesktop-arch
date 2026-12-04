@@ -242,12 +242,15 @@ def install_session(root):
             text = text.replace(before, after)
         path.write_text(text)
 
-    # Agnostics launches this test as a subprocess. Preserve its computed status.
+    # Run the benchmark body as a function so its returns determine the exit status.
     sd_test = root / "usr/share/agnostics/sdtest.sh"
-    script, count = re.subn(r"(?m)^(return|[ \t]+return)(?=[ \t]|$)", "exit", sd_test.read_text())
-    if count != 1:
-        raise ValueError(f"Expected one top-level return in {sd_test}, found {count}")
-    sd_test.write_text(script)
+    shebang, separator, body = sd_test.read_text().partition("\n")
+    if not separator or not shebang.startswith("#!") or not body.strip():
+        raise ValueError(f"Unexpected shell script format in {sd_test}")
+    body = body.rstrip("\n")
+    sd_test.write_text(
+        f'{shebang}\nrpd_sdtest_main() {{\n{body}\n}}\nrpd_sdtest_main "$@"\n'
+    )
 
     greeters = root / "usr/share/xgreeters"
     greeters.mkdir(parents=True, exist_ok=True)

@@ -24,11 +24,8 @@ grep -Fxq 'X-LightDM-Session-Type=wayland' "$session"
 test -x /usr/bin/rpd-arch-session
 sd_test=/usr/share/agnostics/sdtest.sh
 bash -n "$sd_test"
-grep -Eq '^exit([[:blank:]]|$)' "$sd_test"
-if grep -Eq '^[[:blank:]]*return([[:blank:]]|$)' "$sd_test"; then
-  echo 'Raspberry Pi Diagnostics still contains the incompatible return.' >&2
-  exit 1
-fi
+grep -Fxq 'rpd_sdtest_main() {' "$sd_test"
+test "$(tail -n 1 "$sd_test")" = 'rpd_sdtest_main "$@"'
 test -x /usr/libexec/rpd-mate-authentication-agent
 test -r /usr/lib/rpd-l10n/fr/LC_MESSAGES/mate-polkit.mo
 grep -aqF /usr/lib/rpd-l10n /usr/libexec/rpd-mate-authentication-agent
