@@ -20,6 +20,7 @@ jobs:
       ARCH_MIRROR: ${{ inputs.arch_mirror }}
     steps:
       - uses: actions/checkout@v4
+
       - name: Build packages and offline repository
         run: |
           test "$(uname -m)" = aarch64
@@ -28,15 +29,18 @@ jobs:
           docker run --rm --platform linux/arm64 \
             -e ARCH_MIRROR -v "$PWD:/kit:ro" -v "$PWD/output:/output" \
             "$ARCH_IMAGE" /bin/bash /kit/build-in-container.sh /output
+
       - name: Verify installation without networking
         run: |
           docker run --rm --network none --platform linux/arm64 \
             -v "$PWD:/kit:ro" -v "$PWD/output:/output:ro" \
             "$ARCH_IMAGE" /bin/bash /kit/verify-offline.sh /output/rpd-arch-offline
+
       - name: Pack the verified repository
         run: |
           tar -C output -cf - rpd-arch-offline | zstd -T0 -3 -o rpd-arch-aarch64-offline.tar.zst
           sha256sum rpd-arch-aarch64-offline.tar.zst > rpd-arch-aarch64-offline.tar.zst.sha256
+
       - uses: actions/upload-artifact@v4
         with:
           name: rpd-arch-aarch64-offline
