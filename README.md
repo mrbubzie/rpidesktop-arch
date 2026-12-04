@@ -304,3 +304,16 @@ The official configuration port also exposes hostname, account password,
 time zone, desktop keyboard layout and SSH settings. SSH uses Arch's
 `sshd.service`. The existing hardware and Bluetooth options remain in
 **Interface Options**.
+
+### Pi-Apps on Arch ARM
+
+Fix 27 adds **Pi-Apps (Arch ARM)** under the applications menu. It uses
+a pinned snapshot of Botspot's catalog and artwork for 23 apps mapped to
+Arch Linux ARM packages. Use Search to find an app, then Install or Remove
+to open a pacman transaction in LXTerminal. Installs perform a full system
+upgrade and ask for confirmation in the terminal. Package downloads use the
+machine's configured Arch repositories and require network access unless
+already cached. The launcher, icons and catalog are included in the offline kit.
+
+The Arch port uses a native GTK front end and pacman. Pi-Apps'
+Debian/Ubuntu installer, app recipes and self-updater are outside this port.
