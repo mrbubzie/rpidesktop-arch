@@ -15,6 +15,7 @@ config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 runtime = Path(os.environ["XDG_RUNTIME_DIR"])
 socket = runtime / os.environ["WAYLAND_DISPLAY"]
 pcmanfm = config / "pcmanfm/default"
+greeter_data_dir = os.environ.get("XDG_GREETER_DATA_DIR")
 
 
 def read_config(*paths):
@@ -120,14 +121,56 @@ def prepare_config():
     marker.touch()
 
 
+def wallpaper_settings():
+    return read_config(
+        "/etc/xdg/pcmanfm/default/desktop-items-0.conf", pcmanfm / "desktop-items-0.conf"
+    )
+
+
+def sync_greeter_wallpaper(previous):
+    if not greeter_data_dir:
+        return previous
+    from PIL import Image, ImageColor
+
+    destination = Path(greeter_data_dir) / "rpd-wallpaper.jpg"
+    tmp = None
+    try:
+        settings = wallpaper_settings()
+        mode = settings.get("*", "wallpaper_mode", fallback="crop")
+        if mode == "color":
+            colour = settings.get("*", "desktop_bg", fallback="#161d29")
+            signature = ("color", colour)
+        else:
+            source = Path(settings.get("*", "wallpaper", fallback="/usr/share/rpd-wallpaper/sunrise.jpg"))
+            stat = source.stat()
+            signature = (source, stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns)
+        if signature == previous and destination.is_file():
+            return previous
+        if mode == "color":
+            image = Image.new("RGB", (2, 2), ImageColor.getrgb(colour))
+        else:
+            with Image.open(source) as wallpaper:
+                wallpaper.thumbnail((1920, 1920))
+                image = wallpaper.convert("RGB")
+        with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as file:
+            tmp = Path(file.name)
+            image.save(file, format="JPEG", quality=92)
+        tmp.chmod(0o644)
+        tmp.replace(destination)
+        return signature
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return previous
+    finally:
+        if tmp is not None:
+            tmp.unlink(missing_ok=True)
+
+
 def desktop_command():
     settings = read_config("/etc/xdg/pcmanfm/default/pcmanfm.conf", pcmanfm / "pcmanfm.conf")
     if settings.get("ui", "use_swaybg", fallback="0") not in {"1", "true"}:
         return ["pcmanfm", "--desktop", "--profile=default"]
     # The vendor Control Centre stores its shared wallpaper in desktop-items-0.conf.
-    wallpaper = read_config(
-        "/etc/xdg/pcmanfm/default/desktop-items-0.conf", pcmanfm / "desktop-items-0.conf"
-    )
+    wallpaper = wallpaper_settings()
     mode = wallpaper.get("*", "wallpaper_mode", fallback="crop")
     colour = wallpaper.get("*", "desktop_bg", fallback="#161d29")
     if mode == "color":
@@ -144,9 +187,15 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--prepare"]:
         prepare_config()
         raise SystemExit
+    published_wallpaper = None
+    next_wallpaper_check = 0
     while socket.is_socket():
         with subprocess.Popen(desktop_command()) as desktop:
             while desktop.poll() is None and socket.is_socket():
+                now = time.monotonic()
+                if now >= next_wallpaper_check:
+                    published_wallpaper = sync_greeter_wallpaper(published_wallpaper)
+                    next_wallpaper_check = now + 2
                 time.sleep(0.5)
             if desktop.poll() is None:
                 desktop.terminate()
