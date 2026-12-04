@@ -14,10 +14,17 @@ Server = file://$bundle/repo
 CONFIG
 pacman --disable-sandbox-filesystem --config /tmp/pacman-rpd.conf -Syyuu --needed --noconfirm base rpd-arch
 
-for binary in labwc wf-panel-pi pcmanfm rpcc pi-greeter thonny rpicam-hello rpi-connect pi-packages gui-updater rp-bookshelf piclone raspi-config rpd-provision-user rpd-chromium checkupdates rpd-system-upgrade lxqt-policykit-agent; do
+for binary in labwc wf-panel-pi pcmanfm rpcc pi-greeter rp-prefapps thonny rpicam-hello rpi-connect pi-packages gui-updater rp-bookshelf piclone raspi-config rpd-provision-user rpd-chromium checkupdates rpd-system-upgrade lxqt-policykit-agent; do
   command -v "$binary"
 done
 test -r /usr/share/wayland-sessions/rpd-arch.desktop
+test -r /usr/share/pi-greeter/pi-greeter.glade
+grep -Fxq 'xserver-share=false' /etc/lightdm/lightdm.conf.d/60-rpd-arch.conf
+grep -aqF 'rpd-wallpaper.jpg' /usr/bin/pi-greeter
+if grep -aqF 'hostname -I' /usr/bin/rp-prefapps; then
+  echo 'Recommended Software still uses the Raspberry Pi OS network probe.' >&2
+  exit 1
+fi
 test -r /usr/share/rpd-wallpaper/sunrise.jpg
 test -r /usr/share/rpd-wallpaper/license-trixie.txt
 test -r /usr/share/icons/hicolor/24x24/places/rp-pi-menu.png

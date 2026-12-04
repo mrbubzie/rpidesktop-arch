@@ -111,9 +111,35 @@ for NetworkManager, enable `NetworkManager.service` if it is disabled. Enable
 To test from a local TTY as a normal user with the systemd user session active,
 run `rpd-arch-session`.
 
+## Uninstall
+
+Sign out of Raspberry Pi Desktop, then run this from a TTY or over SSH using
+the extracted offline bundle or build kit.
+
+```bash
+sudo ./uninstall-offline.sh
+```
+
+Pacman prompts for confirmation. This removes the `rpd-arch` package and
+preserves your home directory and shared dependencies. Add `--remove-unused`
+to also remove dependencies that pacman identifies as unused. Review the
+transaction before confirming.
+
 ## Small screens and desktop upgrades
 
-After installing release 14, sign out and select **Raspberry Pi Desktop** again.
+After installing release 15, reboot once so LightDM starts with the new
+greeter configuration. Select **Raspberry Pi Desktop** at sign-in.
+
+The greeter shows the selected account's desktop wallpaper after that account
+has started the updated desktop once. The desktop publishes a resized copy
+through LightDM's per-user shared data directory, so it can also use private
+images without changing permissions on the originals. The login screen crops
+the image to fill its display. Accounts with no published wallpaper use the
+configured greeter background.
+
+Long application categories page in place when you tap their arrows.
+Recommended Software uses Arch's PackageKit backend to report package
+repository errors directly.
 Use **Preferences → Screens** or `rpcc screens` for labwc outputs. The session
 uses kanshi to apply the profiles saved by the Screens page.
 

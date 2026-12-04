@@ -1,6 +1,6 @@
 pkgname=rpd-arch
 pkgver=2026.12.03
-pkgrel=14
+pkgrel=15
 pkgdesc='Raspberry Pi OS Trixie Wayland desktop adapted for Arch Linux ARM'
 arch=('aarch64')
 url='https://github.com/raspberrypi-ui/rpd-metas'
@@ -11,6 +11,8 @@ provides=('pcmanfm' 'rpi-connect' 'thonny' 'rpicam-apps')
 options=('!strip' '!debug')
 makedepends=('boost' 'meson' 'ninja' 'python-yaml' 'python-ply' 'python-jinja' 'python-installer' 'python-build' 'python-wheel' 'pybind11' 'patchelf')
 source=(
+  'https://archive.raspberrypi.com/debian/pool/main/p/pi-greeter/pi-greeter_1.3.tar.xz'
+  'https://archive.raspberrypi.com/debian/pool/main/r/rp-prefapps/rp-prefapps_1.22.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/p/pplug-menu/pplug-menu_1.27.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/r/rasputin/rasputin_1.11.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/p/pplug-updater/pplug-updater_1.15.tar.xz'
@@ -27,6 +29,8 @@ source=(
 )
 noextract=('thonny-5.0.1-py3-none-any.whl' 'simplejpeg-1.10.1-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl')
 sha256sums=(
+  '9d8b3a81f20ea1dfc7960056cdd783e1ac77da0f002deacb2d50f214b3c50119'
+  'bbd8665cf621f7f77433799d27ff11fecd66138f0559806bdea2cd633ab5ce14'
   '90e3e42ef5f7da9ac1229288330dba4d1482e214238d93aa62424cb6a46face9'
   '433b5e032ecd561d04b5f7095b5ddbd19b2283cebe95364e5411a4b17006969a'
   '176956d4eb612d8f1ce8ae0a254ebdf0c0a7f805f6381718623ee8e80f5d11f0'
@@ -56,6 +60,8 @@ backup=(
 )
 
 prepare() {
+  patch --directory="$srcdir/pi-greeter" --strip=1 < "$startdir/ports/pi-greeter-session.patch"
+  patch --directory="$srcdir/rp-prefapps" --strip=1 < "$startdir/ports/arch-prefapps.patch"
   patch --directory="$srcdir/pplug-menu" --strip=1 < "$startdir/ports/classic-menu-overflow.patch"
   patch --directory="$srcdir/pplug-updater" --strip=1 < "$startdir/ports/arch-updater.patch"
   patch --directory="$srcdir/rpcc" --strip=1 < "$startdir/ports/rpcc-compact.patch"
@@ -63,6 +69,17 @@ prepare() {
 }
 
 build() {
+  cc -std=gnu17 -D_GNU_SOURCE $CPPFLAGS $CFLAGS $LDFLAGS \
+    '-DGETTEXT_PACKAGE="pi-greeter"' '-DLOCALEDIR="/usr/share/locale"' \
+    '-DGREETER_DATA_DIR="/usr/share/pi-greeter"' '-DCONFIG_FILE="/etc/lightdm/pi-greeter.conf"' \
+    $(pkg-config --cflags gtk+-3.0 gmodule-export-2.0 gio-unix-2.0 liblightdm-gobject-1 x11 gtk-layer-shell-0) \
+    "$srcdir/pi-greeter/src/pi-greeter.c" \
+    $(pkg-config --libs gtk+-3.0 gmodule-export-2.0 gio-unix-2.0 liblightdm-gobject-1 x11 gtk-layer-shell-0) \
+    -o "$srcdir/pi-greeter-arch"
+
+  meson setup --wrap-mode=nodownload --prefix=/usr "$srcdir/prefapps-build" "$srcdir/rp-prefapps"
+  meson compile -C "$srcdir/prefapps-build" rp-prefapps
+
   local updater_src="$srcdir/pplug-updater/src"
   local panel_headers="$srcdir/wf-panel-pi/src/wf-panel-pi"
   local -a updater_defines=(
@@ -122,6 +139,8 @@ build() {
 
 package() {
   cp -a "$startdir/staged/." "$srcdir/camera-image/." "$pkgdir/"
+  install -m755 "$srcdir/pi-greeter-arch" "$pkgdir/usr/bin/pi-greeter"
+  install -m755 "$srcdir/prefapps-build/src/rp-prefapps" "$pkgdir/usr/bin/rp-prefapps"
   install -m755 "$srcdir/libsmenu.so" "$pkgdir/usr/lib/aarch64-linux-gnu/wf-panel-pi/libsmenu.so"
   install -m755 "$srcdir/libupdater.so" "$pkgdir/usr/lib/aarch64-linux-gnu/wf-panel-pi/libupdater.so"
   install -m755 "$srcdir/rpcc-build/src/rpcc" "$pkgdir/usr/bin/rpcc"
