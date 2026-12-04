@@ -139,6 +139,8 @@ class BrowserBookmarks(HTMLParser):
 
 def install_session(root):
     files = {
+        "rpd-pi-apps": "usr/bin/rpd-pi-apps",
+        "rpd-pi-apps.desktop": "usr/share/applications/rpd-pi-apps.desktop",
         "rpd-arch-session": "usr/bin/rpd-arch-session",
         "raspi-config.desktop": "usr/share/applications/raspi-config.desktop",
         "rpd-hardware": "usr/bin/rpd-hardware",

@@ -1,6 +1,6 @@
 pkgname=rpd-arch
 pkgver=2026.12.03
-pkgrel=26
+pkgrel=27
 pkgdesc='Raspberry Pi OS Trixie Wayland desktop adapted for Arch Linux ARM'
 arch=('aarch64')
 url='https://github.com/raspberrypi-ui/rpd-metas'
@@ -11,6 +11,7 @@ provides=('pcmanfm' 'rpi-connect' 'thonny' 'rpicam-apps')
 options=('!strip' '!debug')
 makedepends=('boost' 'meson' 'ninja' 'python-yaml' 'python-ply' 'python-jinja' 'python-installer' 'python-build' 'python-wheel' 'pybind11' 'patchelf')
 source=(
+  'pi-apps-353da562.tar.gz::https://codeload.github.com/Botspot/pi-apps/tar.gz/353da562cb1e600aad6967f8df9feb3c0631bae7'
   'https://archive.raspberrypi.com/debian/pool/main/r/raspi-config/raspi-config_20261026+2.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/g/gui-updater/gui-updater_1.7.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/p/pplug-bluetooth/pplug-bluetooth_1.15.tar.xz'
@@ -35,6 +36,7 @@ source=(
 )
 noextract=('mate-polkit_1.26.1-3+rpt3_arm64.deb' 'mate-polkit-common_1.26.1-3+rpt3_all.deb' 'thonny-5.0.1-py3-none-any.whl' 'simplejpeg-1.10.1-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl')
 sha256sums=(
+  '51b715bc1e0dced80548fe61e070bf8a92aabdb49725a0b16d302c67486257b5'
   '092356e7551d4feac41790f88d8384b8cbe223dc27633239ba4cca32be996c95'
   '4313c58f66ebc5d09b23502a74f8d8ad06a6c493a46d2f384663fb4ce5bfa9f1'
   '63d73a1b9d713867913c0b13dde7e53790b1f834f2648ae063909dc0293e121b'
@@ -179,6 +181,9 @@ build() {
 }
 
 package() {
+  python "$startdir/ports/package-pi-apps.py" \
+    "$srcdir/pi-apps-353da562cb1e600aad6967f8df9feb3c0631bae7" \
+    "$startdir/ports/pi-apps-packages.tsv" "$pkgdir"
   # Use the stock Raspberry Pi agent and translations. labwc starts it from the
   # session autostart, so the Debian XDG launcher is unnecessary here.
   local mate_payload="$srcdir/mate-polkit-payload"
