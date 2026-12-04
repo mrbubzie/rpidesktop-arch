@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+
+if [ "${1:-}" = on ]; then
+    if ! error=$(systemctl enable --now bluetooth.service 2>&1); then
+        zenity --error --title=Bluetooth --text="$error"
+        exit 1
+    fi
+    rfkill_action=unblock
+elif [ "${1:-}" = off ]; then
+    rfkill_action=block
+else
+    exit 2
+fi
+
+if ! rfkill "$rfkill_action" bluetooth; then
+    if ! error=$(pkexec /usr/bin/rfkill "$rfkill_action" bluetooth 2>&1); then
+        zenity --error --title=Bluetooth --text="$error"
+        exit 1
+    fi
+fi
+if [ "$rfkill_action" = unblock ]; then
+    if ! error=$(bluetoothctl --timeout 10 power on 2>&1); then
+        zenity --error --title=Bluetooth --text="$error"
+        exit 1
+    fi
+fi

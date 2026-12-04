@@ -1,9 +1,10 @@
 #!/usr/bin/python
 """Keep the desktop or wallpaper running as Control Centre changes its mode."""
 
-from configparser import ConfigParser
+from configparser import ConfigParser, Error as ConfigError
 from pathlib import Path
 import os
+import pwd
 import re
 import shutil
 import subprocess
@@ -16,6 +17,10 @@ runtime = Path(os.environ["XDG_RUNTIME_DIR"])
 socket = runtime / os.environ["WAYLAND_DISPLAY"]
 pcmanfm = config / "pcmanfm/default"
 greeter_data_dir = os.environ.get("XDG_GREETER_DATA_DIR")
+if not greeter_data_dir:
+    candidate = Path("/var/lib/lightdm-data") / pwd.getpwuid(os.getuid()).pw_name
+    if candidate.is_dir() and not candidate.is_symlink() and candidate.stat().st_uid == os.getuid():
+        greeter_data_dir = candidate
 
 
 def read_config(*paths):
@@ -122,9 +127,30 @@ def prepare_config():
 
 
 def wallpaper_settings():
-    return read_config(
-        "/etc/xdg/pcmanfm/default/desktop-items-0.conf", pcmanfm / "desktop-items-0.conf"
-    )
+    default = "/etc/xdg/pcmanfm/default/desktop-items-0.conf"
+    shared = pcmanfm / "desktop-items-0.conf"
+    settings = read_config("/etc/xdg/pcmanfm/default/pcmanfm.conf", pcmanfm / "pcmanfm.conf")
+    if settings.getboolean("ui", "common_bg", fallback=False):
+        profile = shared
+    else:
+        try:
+            result = subprocess.run(["wlr-randr"], capture_output=True, text=True,
+                                    check=True, timeout=1, env={**os.environ, "LC_ALL": "C"})
+            outputs = re.findall(r"(?m)^(\S+)[^\n]*\n(?:[ \t]+[^\n]*\n)*?[ \t]+Enabled: yes$", result.stdout)
+        except (OSError, subprocess.SubprocessError):
+            outputs = []
+        # Publish the first enabled output's wallpaper for the single greeter background.
+        profile = shared
+        if outputs and re.fullmatch(r"[A-Za-z0-9_.-]+", outputs[0]):
+            output_profile = pcmanfm / f"desktop-items-{outputs[0]}.conf"
+            if output_profile.is_file():
+                profile = output_profile
+    wallpaper = read_config(default, profile)
+    if not wallpaper.getboolean("*", "wallpaper_common", fallback=True):
+        image = wallpaper.get("*", "wallpaper0", fallback="")
+        if image:
+            wallpaper.set("*", "wallpaper", image)
+    return wallpaper
 
 
 def sync_greeter_wallpaper(previous):
@@ -158,7 +184,7 @@ def sync_greeter_wallpaper(previous):
         tmp.chmod(0o644)
         tmp.replace(destination)
         return signature
-    except (OSError, ValueError, Image.DecompressionBombError):
+    except (OSError, ValueError, ConfigError, Image.DecompressionBombError):
         return previous
     finally:
         if tmp is not None:
