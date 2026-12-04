@@ -1,6 +1,6 @@
 pkgname=rpd-arch
 pkgver=2026.12.03
-pkgrel=22
+pkgrel=25
 pkgdesc='Raspberry Pi OS Trixie Wayland desktop adapted for Arch Linux ARM'
 arch=('aarch64')
 url='https://github.com/raspberrypi-ui/rpd-metas'
@@ -11,6 +11,7 @@ provides=('pcmanfm' 'rpi-connect' 'thonny' 'rpicam-apps')
 options=('!strip' '!debug')
 makedepends=('boost' 'meson' 'ninja' 'python-yaml' 'python-ply' 'python-jinja' 'python-installer' 'python-build' 'python-wheel' 'pybind11' 'patchelf')
 source=(
+  'https://archive.raspberrypi.com/debian/pool/main/r/raspi-config/raspi-config_20261026+2.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/g/gui-updater/gui-updater_1.7.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/p/pplug-bluetooth/pplug-bluetooth_1.15.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/m/mate-polkit/mate-polkit_1.26.1-3+rpt3_arm64.deb'
@@ -34,6 +35,7 @@ source=(
 )
 noextract=('mate-polkit_1.26.1-3+rpt3_arm64.deb' 'mate-polkit-common_1.26.1-3+rpt3_all.deb' 'thonny-5.0.1-py3-none-any.whl' 'simplejpeg-1.10.1-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl')
 sha256sums=(
+  '092356e7551d4feac41790f88d8384b8cbe223dc27633239ba4cca32be996c95'
   '4313c58f66ebc5d09b23502a74f8d8ad06a6c493a46d2f384663fb4ce5bfa9f1'
   '63d73a1b9d713867913c0b13dde7e53790b1f834f2648ae063909dc0293e121b'
   '392796c0645ac6c58632e1268359f9f9442a4e5b6fdced164bfd65657525ddcb'
@@ -70,6 +72,7 @@ backup=(
 )
 
 prepare() {
+  patch --directory="$srcdir/raspi-config" --strip=1 < "$startdir/ports/arch-raspi-config.patch"
   patch --directory="$srcdir/gui-updater" --strip=1 < "$startdir/ports/arch-gui-updater.patch"
   patch --directory="$srcdir/pplug-bluetooth" --strip=1 < "$startdir/ports/arch-bluetooth.patch"
   patch --directory="$srcdir/appset" --strip=1 < "$startdir/ports/pipanel-dock-osk.patch"
@@ -207,6 +210,10 @@ PYTHON
   install -m755 "$srcdir/pi-greeter-arch" "$pkgdir/usr/bin/pi-greeter"
   install -m755 "$srcdir/prefapps-build/src/rp-prefapps" "$pkgdir/usr/bin/rp-prefapps"
   install -m755 "$srcdir/libsmenu.so" "$pkgdir/usr/lib/aarch64-linux-gnu/wf-panel-pi/libsmenu.so"
+  install -Dm755 "$srcdir/raspi-config/raspi-config" "$pkgdir/usr/bin/raspi-config"
+  install -Dm644 "$srcdir/raspi-config/LICENSE" "$pkgdir/usr/share/licenses/rpd-arch/raspi-config"
+  install -d "$pkgdir/usr/lib/modules-load.d"
+  printf '%s\n' i2c-dev > "$pkgdir/usr/lib/modules-load.d/rpd-i2c.conf"
   install -m755 "$srcdir/gui-updater-arch" "$pkgdir/usr/bin/gui-updater"
   install -Dm644 "$srcdir/gui-updater/data/gui-updater.ui" "$pkgdir/usr/share/gui-updater/gui-updater.ui"
   install -Dm644 "$srcdir/pplug-updater/data/lxplug-updater.ui" "$pkgdir/usr/share/wf-panel-pi/ui/lxplug-updater.ui"

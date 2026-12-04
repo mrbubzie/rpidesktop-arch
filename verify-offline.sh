@@ -14,7 +14,7 @@ Server = file://$bundle/repo
 CONFIG
 pacman --disable-sandbox-filesystem --config /tmp/pacman-rpd.conf -Syyuu --needed --noconfirm base rpd-arch
 
-for binary in labwc wf-panel-pi pcmanfm rpcc pi-greeter rp-prefapps thonny rpicam-hello rpi-connect pi-packages gui-updater rp-bookshelf piclone raspi-config rpd-provision-user rpd-chromium checkupdates fakeroot rpd-system-upgrade rpd-bluetooth; do
+for binary in labwc wf-panel-pi pcmanfm rpcc pi-greeter rp-prefapps thonny rpicam-hello rpi-connect pi-packages gui-updater rp-bookshelf piclone raspi-config rpd-setup-launcher rpd-provision-user rpd-chromium checkupdates whiptail fakeroot rpd-system-upgrade rpd-bluetooth; do
   command -v "$binary"
 done
 test -r /usr/share/wayland-sessions/rpd-arch.desktop
@@ -116,4 +116,10 @@ openexr_module=$(python -c 'import OpenEXR; print(OpenEXR.__file__)')
 test "$(pacman -Qqo "$openexr_module")" = openexr
 test -r /etc/chromium/policies/managed/rpd-arch-bookmarks.json
 raspi-config --hardware --help >/dev/null
+grep -q 'Part of raspi-config' /usr/bin/raspi-config
+grep -Fxq "NoDisplay=true" /usr/share/applications/piwiz.desktop
+if raspi-config nonint --expand-rootfs; then
+  echo 'Unsupported Raspberry Pi OS command was exposed.' >&2
+  exit 1
+fi
 piclone --help >/dev/null

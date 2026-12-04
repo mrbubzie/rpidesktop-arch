@@ -7,7 +7,7 @@ xdg-user-dirs lxmenu-data desktop-file-utils
 gtk3 gtkmm3 gtk-layer-shell libdbusmenu-gtk3 menu-cache
 libnma gcr-4 libsecret libpulse networkmanager nm-connection-editor
 adwaita-icon-theme-legacy noto-fonts ttf-liberation
-dconf gsettings-desktop-schemas procps-ng util-linux libinput xmlstarlet
+dconf gsettings-desktop-schemas procps-ng util-linux libinput xmlstarlet libnewt ncurses
 # Desktop system integration
 polkit accountsservice gnome-keyring gvfs gvfs-smb gvfs-nfs gvfs-mtp gvfs-gphoto2
 pipewire pipewire-audio pipewire-pulse pipewire-alsa pipewire-jack wireplumber
@@ -33,7 +33,7 @@ tk python-packaging python-jedi python-setuptools python-pylint python-docutils
 mypy python-asttokens python-send2trash python-wheel
 # Further Raspberry Pi integration
 smbclient xorg-xinput
-alsa-utils sudo cups-browsed cups-filters plymouth libpeas
+alsa-utils openssh sudo cups-browsed cups-filters plymouth libpeas
 pacman-contrib fakeroot packagekit libpackagekit-glib dbus-glib libnotify
 chromium zenity
 # Picamera2, DRM preview and browser content module

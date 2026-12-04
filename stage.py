@@ -140,8 +140,6 @@ class BrowserBookmarks(HTMLParser):
 def install_session(root):
     files = {
         "rpd-arch-session": "usr/bin/rpd-arch-session",
-        "raspi-config": "usr/bin/raspi-config",
-        "raspi-config-ui": "usr/bin/raspi-config-ui",
         "raspi-config.desktop": "usr/share/applications/raspi-config.desktop",
         "rpd-hardware": "usr/bin/rpd-hardware",
         "rpd-provision-user": "usr/bin/rpd-provision-user",
@@ -160,6 +158,7 @@ def install_session(root):
         "desktop-items-0.conf": "etc/xdg/pcmanfm/default/desktop-items-0.conf",
         "rpd-screens.desktop": "usr/share/rpd-arch/applications/rpd-screens.desktop",
         "piwiz": "usr/bin/piwiz",
+        "rpd-setup-launcher": "usr/bin/rpd-setup-launcher",
         "piwiz.desktop": "usr/share/applications/piwiz.desktop",
         "browser-choice": "usr/bin/browser-choice",
         "rpd-chromium": "usr/bin/rpd-chromium",

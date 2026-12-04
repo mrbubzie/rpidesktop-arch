@@ -260,3 +260,46 @@ at runtime. Both updater launchers use the same update check.
 Wallpaper sync uses the same GDK output names and GLib configuration
 format as the desktop. It continues when the desktop renderer restarts
 and publishes any last saved change at session shutdown.
+
+### Fix 23
+
+Run `sudo raspi-config` locally or over SSH to open the terminal interface
+from Raspberry Pi's official raspi-config 20261026+2. The Arch port exposes
+SPI, I²C, UART hardware and 1-Wire under **Interface Options**. UART uses
+the platform's firmware setting and leaves serial login configuration alone.
+The existing `--hardware` commands remain available for camera/display
+autodetection and Wi-Fi/Bluetooth firmware settings. Mount the Raspberry Pi
+firmware partition before running the menu. Reboot to apply firmware changes.
+
+The desktop's Raspberry Pi Software Configuration entry opens the same tool
+in a terminal. The separate Raspberry Pi Desktop Setup wizard is still
+available. Debian-specific maintenance and bootloader menus are outside
+this port.
+
+### Fix 24
+
+Use `sudo raspi-config` and select **Interface Options**. **Bluetooth
+Service** controls Arch's `bluetooth.service` immediately. **Bluetooth
+Hardware** and the Wi-Fi, camera and display options edit Raspberry Pi
+firmware settings, which take effect after reboot. If Bluetooth is disabled
+in firmware, enable the hardware and reboot before starting the service.
+
+Raspberry Pi Software Configuration is the hardware settings launcher in
+the applications menu. The Arch setup wizard is hidden from that menu and
+is still used when provisioning a new account for first login.
+
+### Fix 25
+
+The applications menu defaults to Raspberry Pi Software Configuration
+(`sudo raspi-config`). In **Desktop Setup**, open network, display, audio,
+default-browser and software-update tools, or set the system time zone.
+The graphical actions launch as the signed-in desktop user.
+
+The old graphical Desktop Setup launcher is hidden by default and does not
+open automatically. To show it for your account, select **Desktop Setup →
+Setup launcher → Yes**. Select **No** there to hide it again.
+
+The official configuration port also exposes hostname, account password,
+time zone, desktop keyboard layout and SSH settings. SSH uses Arch's
+`sshd.service`. The existing hardware and Bluetooth options remain in
+**Interface Options**.
