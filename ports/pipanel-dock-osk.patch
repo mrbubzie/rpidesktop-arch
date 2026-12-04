@@ -1,14 +1,5 @@
 --- a/src/defaults.c
 +++ b/src/defaults.c
-@@ -846,7 +846,7 @@
-             break;
- 
-         case 1 :
--            g_key_file_set_string (kf, "panel", "widgets_left", "");
-+            g_key_file_set_string (kf, "panel", "widgets_left", "smenu spacing4 launchers");
-             g_key_file_remove_key (kf, "panel", "widgets_right", NULL);
-             g_key_file_set_string (kf, "dock", "widgets_left", "nmenu spacing0 tlist");
-             g_key_file_remove_key (kf, "dock", "widgets_right", NULL);
 @@ -880,7 +880,7 @@
      kf = g_key_file_new ();
      g_key_file_load_from_file (kf, user_config_file, G_KEY_FILE_KEEP_COMMENTS | G_KEY_FILE_KEEP_TRANSLATIONS, NULL);

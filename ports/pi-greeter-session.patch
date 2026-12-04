@@ -56,27 +56,30 @@
 -            else if (!strcmp (wp_mode, "crop"))
 +            else if (!strcmp (mode, "crop"))
              {
-                 p_width *= scale_x < scale_y ? scale_y : scale_x;
-                 p_height *= scale_x < scale_y ? scale_y : scale_x;
+-                p_width *= scale_x < scale_y ? scale_y : scale_x;
+-                p_height *= scale_x < scale_y ? scale_y : scale_x;
++                p_width = MAX (m_width, (int) (p_width * MAX (scale_x, scale_y)));
++                p_height = MAX (m_height, (int) (p_height * MAX (scale_x, scale_y)));
              }
 -            else if (!strcmp (wp_mode, "stretch"))
 +            else if (!strcmp (mode, "stretch"))
              {
                  p_width = m_width;
                  p_height = m_height;
-@@ -303,9 +306,10 @@
+@@ -303,9 +306,11 @@
              else p = gdk_pixbuf_scale_simple (bg, p_width, p_height, GDK_INTERP_BILINEAR);
          }
          gdk_cairo_set_source_pixbuf (c, p, offset_x, offset_y);
 -        if (!strcmp (wp_mode, "tile")) cairo_pattern_set_extend (cairo_get_source (c), CAIRO_EXTEND_REPEAT);
 +        if (!strcmp (mode, "tile")) cairo_pattern_set_extend (cairo_get_source (c), CAIRO_EXTEND_REPEAT);
++        else if (!strcmp (mode, "crop")) cairo_pattern_set_extend (cairo_get_source (c), CAIRO_EXTEND_PAD);
      }
      cairo_paint (c);
 +    g_clear_object (&p);
  }
  
  static gboolean
-@@ -313,13 +317,14 @@
+@@ -313,13 +318,14 @@
  {
      GdkWindow *wd = gtk_widget_get_window (widget);
  
@@ -98,7 +101,7 @@
      gchar *data;
      gsize data_length;
      GError *error = NULL;
-@@ -538,6 +543,31 @@
+@@ -538,6 +544,31 @@
          return FALSE;
  }
  
@@ -130,7 +133,7 @@
  static void set_displayed_user (LightDMGreeter *greeter, gchar *username)
  {
      gchar *user_tooltip;
-@@ -563,7 +593,7 @@
+@@ -563,7 +594,7 @@
      }
  
      set_login_button_label (greeter, username);
@@ -139,7 +142,7 @@
      set_user_image (username);
      user = lightdm_user_list_get_user_by_name (lightdm_user_list_get_instance (), username);
      if (user)
-@@ -680,7 +710,9 @@
+@@ -680,7 +711,9 @@
  void
  login_cb (GtkWidget *widget)
  {
@@ -150,7 +153,7 @@
      /* Reset to default screensaver values */
      if (!wayland && lightdm_greeter_get_lock_hint (greeter))
          XSetScreenSaver(gdk_x11_display_get_xdisplay(gdk_display_get_default ()), timeout, interval, prefer_blanking, allow_exposures);        
-@@ -1069,6 +1101,9 @@
+@@ -1069,6 +1102,9 @@
          g_free (value);
      }
  
@@ -160,7 +163,7 @@
      /* Get display mode */
      value = g_key_file_get_value (config, "greeter", "wallpaper_mode", NULL);
      if (value)
-@@ -1077,7 +1112,7 @@
+@@ -1077,7 +1113,7 @@
          wp_mode = g_strdup (value);
          g_free (value);
      }
@@ -169,7 +172,7 @@
  
      /* Set GTK+ settings */
      value = g_key_file_get_value (config, "greeter", "gtk-theme-name", NULL);
-@@ -1236,9 +1271,11 @@
+@@ -1236,9 +1272,11 @@
              gtk_layer_set_anchor (bg_window[monitor], GTK_LAYER_SHELL_EDGE_RIGHT, TRUE);
          }
  
@@ -182,7 +185,7 @@
          gtk_widget_queue_draw (GTK_WIDGET (bg_window[monitor]));
      }
  
-@@ -1260,10 +1297,10 @@
+@@ -1260,10 +1298,10 @@
      gint monitor;
  
      gtk_widget_destroy (GTK_WIDGET (login_window));
@@ -197,7 +200,7 @@
      }
      draw_windows ();
  }
-@@ -1327,10 +1364,11 @@
+@@ -1327,10 +1365,11 @@
  
      draw_windows ();
  
