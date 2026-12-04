@@ -242,6 +242,13 @@ def install_session(root):
             text = text.replace(before, after)
         path.write_text(text)
 
+    # Agnostics launches this test as a subprocess. Preserve its computed status.
+    sd_test = root / "usr/share/agnostics/sdtest.sh"
+    script, count = re.subn(r"(?m)^(return|[ \t]+return)(?=[ \t]|$)", "exit", sd_test.read_text())
+    if count != 1:
+        raise ValueError(f"Expected one top-level return in {sd_test}, found {count}")
+    sd_test.write_text(script)
+
     greeters = root / "usr/share/xgreeters"
     greeters.mkdir(parents=True, exist_ok=True)
     (greeters / "pi-greeter-x.desktop").write_text(
