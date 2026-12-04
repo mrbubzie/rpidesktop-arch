@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Pi-Apps (Arch ARM)
+Comment=Browse and install Pi-Apps catalog entries from Arch Linux ARM
+Exec=rpd-pi-apps
+Icon=rpd-pi-apps
+Terminal=false
+Categories=System;PackageManager;

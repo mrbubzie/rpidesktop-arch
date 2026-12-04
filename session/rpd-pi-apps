@@ -1,0 +1,128 @@
+#!/usr/bin/python
+# SPDX-License-Identifier: GPL-3.0-or-later
+import json
+from pathlib import Path
+import shlex
+import subprocess
+import sys
+
+DATA = Path("/usr/share/rpd-pi-apps")
+PACMAN = "/usr/bin/pacman"
+
+
+def load_catalog():
+    return json.loads((DATA / "catalog.json").read_text())
+
+
+def package_command(action, package, apps):
+    if package not in {app["package"] for app in apps}:
+        raise ValueError(f"Unknown catalog package: {package}")
+    if action == "install":
+        return [PACMAN, "-Syu", "--needed", "--", package]
+    if action == "remove":
+        return [PACMAN, "-R", "--", package]
+    raise ValueError(f"Unknown action: {action}")
+
+
+def transact(action, package, apps):
+    command = package_command(action, package, apps)
+    status = subprocess.run(["/usr/bin/sudo", *command]).returncode
+    if status:
+        print(f"Pacman exited with status {status}.")
+    try:
+        input("Press Enter to close. ")
+    except EOFError:
+        pass
+    return status
+
+
+def open_catalog(apps):
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import GdkPixbuf, Gtk, Pango
+
+    window = Gtk.Window(title="Pi-Apps (Arch ARM)")
+    window.set_icon_name("rpd-pi-apps")
+    window.set_default_size(430, 310)
+    window.connect("destroy", Gtk.main_quit)
+    contents = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=8)
+    window.add(contents)
+    search = Gtk.SearchEntry(placeholder_text="Search apps")
+    contents.pack_start(search, False, False, 0)
+
+    model = Gtk.ListStore(GdkPixbuf.Pixbuf, str, str, str)
+    filtered = model.filter_new()
+    filtered.set_visible_func(lambda rows, row, *_: search.get_text().casefold() in
+                              (rows[row][1] + " " + rows[row][3]).casefold())
+    search.connect("search-changed", lambda *_: filtered.refilter())
+    listing = Gtk.TreeView(model=filtered, headers_visible=False)
+    listing.append_column(Gtk.TreeViewColumn("", Gtk.CellRendererPixbuf(), pixbuf=0))
+    name_cell = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END)
+    name_column = Gtk.TreeViewColumn("App", name_cell, text=1)
+    name_column.set_expand(True)
+    listing.append_column(name_column)
+    listing.append_column(Gtk.TreeViewColumn("Status", Gtk.CellRendererText(), text=2))
+    scroll = Gtk.ScrolledWindow()
+    scroll.add(listing)
+    contents.pack_start(scroll, True, True, 0)
+
+    description = Gtk.Label(xalign=0, wrap=True, lines=2,
+                            ellipsize=Pango.EllipsizeMode.END)
+    contents.pack_start(description, False, False, 0)
+    buttons = Gtk.ButtonBox(layout_style=Gtk.ButtonBoxStyle.END, spacing=6)
+    install = Gtk.Button(label="Install")
+    remove = Gtk.Button(label="Remove")
+    contents.pack_start(buttons, False, False, 0)
+    buttons.add(install)
+    buttons.add(remove)
+
+    by_name = {app["name"]: app for app in apps}
+    installed = set()
+    selection = listing.get_selection()
+
+    def selected():
+        rows, row = selection.get_selected()
+        return by_name[rows[row][1]] if row is not None else None
+
+    def update_buttons(*_):
+        app = selected()
+        present = app is not None and app["package"] in installed
+        install.set_sensitive(app is not None and not present)
+        remove.set_sensitive(present)
+        description.set_text(app["description"] if app else "Select an app.")
+
+    def refresh(*_):
+        result = subprocess.run([PACMAN, "-Qq"], capture_output=True, text=True)
+        installed.clear()
+        installed.update(result.stdout.splitlines())
+        for row in model:
+            row[2] = "Installed" if by_name[row[1]]["package"] in installed else ""
+        update_buttons()
+        return False
+
+    def launch(_button, action):
+        app = selected()
+        if app:
+            command = shlex.join(["/usr/bin/rpd-pi-apps", "--transaction", action, app["package"]])
+            subprocess.Popen(["/usr/bin/lxterminal", "-t", f"Pi-Apps — {app['name']}", "-e", command])
+
+    for app in sorted(apps, key=lambda entry: entry["name"].casefold()):
+        icon = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(DATA / f"{app['package']}.png"), 24, 24, True)
+        model.append([icon, app["name"], "", app["category"]])
+    selection.connect("changed", update_buttons)
+    install.connect("clicked", launch, "install")
+    remove.connect("clicked", launch, "remove")
+    window.connect("focus-in-event", refresh)
+    refresh()
+    window.show_all()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    apps = load_catalog()
+    if sys.argv[1:] == ["--check-catalog"]:
+        assert apps and all((DATA / f"{app['package']}.png").is_file() for app in apps)
+    elif len(sys.argv) == 4 and sys.argv[1] == "--transaction":
+        raise SystemExit(transact(*sys.argv[2:], apps))
+    else:
+        open_catalog(apps)
