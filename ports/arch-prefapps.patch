@@ -1,0 +1,113 @@
+--- a/src/rp_prefapps.c
++++ b/src/rp_prefapps.c
+@@ -94,7 +94,6 @@
+ 
+ char *lang, *lang_loc;
+ gboolean needs_reboot, first_read, no_update = FALSE;
+-int calls;
+ gchar *sel_cat;
+ gulong draw_id;
+ gboolean wayland = FALSE;
+@@ -121,11 +120,6 @@
+ static gboolean quit (GtkButton *button, gpointer data);
+ static void error_box (char *msg, gboolean terminal);
+ static void message (char *msg, int type);
+-static gboolean clock_synced (void);
+-static void resync (void);
+-static gboolean ntp_check (gpointer data);
+-static char *get_shell_string (char *cmd);
+-static gboolean net_available (void);
+ static const char *cat_icon_name (char *category);
+ static gboolean match_category (GtkTreeModel *model, GtkTreeIter *iter, gpointer data);
+ static gboolean packs_in_cat (GtkTreeModel *model, GtkTreeIter *iter, gpointer data);
+@@ -1035,70 +1029,6 @@
+         message (_("Removal complete"), MSG_PROMPT);
+ }
+ 
+-static gboolean clock_synced (void)
+-{
+-    if (system ("timedatectl status | grep -q \"synchronized: yes\"") == 0) return TRUE;
+-    return FALSE;
+-}
+-
+-static void resync (void)
+-{
+-    system ("systemctl -q restart systemd-timesyncd 2> /dev/null");
+-}
+-
+-static gboolean ntp_check (gpointer data)
+-{
+-    gtk_progress_bar_pulse (GTK_PROGRESS_BAR (msg_pb));
+-    if (clock_synced ())
+-    {
+-        g_idle_add (update_self, NULL);
+-        return FALSE;
+-    }
+-    // trigger a resync
+-    if (calls == 0) resync ();
+-
+-    if (calls++ > 120)
+-    {
+-        error_box (_("Error synchronising clock - could not sync with time server"), TRUE);
+-        return FALSE;
+-    }
+-
+-    return TRUE;
+-}
+-
+-static char *get_shell_string (char *cmd)
+-{
+-    char *line = NULL, *res = NULL;
+-    size_t len = 0;
+-    FILE *fp = popen (cmd, "r");
+-
+-    if (fp == NULL) return g_strdup ("");
+-    if (getline (&line, &len, fp) > 0)
+-    {
+-        g_strdelimit (line, "\n\r", 0);
+-        res = line;
+-        while (*res++) if (g_ascii_isspace (*res)) *res = 0;
+-        res = g_strdup (line);
+-    }
+-    pclose (fp);
+-    g_free (line);
+-    return res ? res : g_strdup ("");
+-}
+-
+-static gboolean net_available (void)
+-{
+-    char *ip;
+-    gboolean val = FALSE;
+-
+-    ip = get_shell_string ("hostname -I | tr ' ' \\\\n | grep \\\\. | tr \\\\n ','");
+-    if (ip)
+-    {
+-        if (strlen (ip)) val = TRUE;
+-        g_free (ip);
+-    }
+-    return val;
+-}
+-
+ /*----------------------------------------------------------------------------*/
+ /* Helper functions for tree views                                            */
+ /*----------------------------------------------------------------------------*/
+@@ -1485,17 +1415,8 @@
+ 
+ static gboolean first_draw (GtkWidget *instance)
+ {
+-    if (net_available ())
+-    {
+-        if (clock_synced ()) g_idle_add (update_self, NULL);
+-        else
+-        {
+-            message (_("Synchronising clock - please wait..."), MSG_PULSE);
+-            calls = 0;
+-            g_timeout_add_seconds (1, ntp_check, NULL);
+-        }
+-    }
+-    else error_box (_("No network connection - applications cannot be installed"), TRUE);
++    /* Let the package backend report actual repository errors. */
++    g_idle_add (update_self, NULL);
+     g_signal_handler_disconnect (instance, draw_id);
+     return FALSE;
+ }

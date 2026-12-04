@@ -1,6 +1,6 @@
 --- a/src/smenu.c
 +++ b/src/smenu.c
-@@ -576,6 +576,105 @@
+@@ -576,6 +576,125 @@
      return mi;
  }
  
@@ -55,8 +55,28 @@
 +    show_menu_page (pages);
 +}
 +
++/* GtkMenuShell forces pointer activation to pop down, even for menu
++ * items whose keyboard activation is explicitly non-dismissing. */
++static gboolean page_arrow_button (GtkWidget *menu, GdkEventButton *event, gpointer data)
++{
++    if (event->button != GDK_BUTTON_PRIMARY) return FALSE;
++
++    GtkWidget *item = gtk_get_event_widget ((GdkEvent *) event);
++    while (item && !GTK_IS_MENU_ITEM (item))
++        item = gtk_widget_get_parent (item);
++    if (!item || !G_TYPE_CHECK_INSTANCE_TYPE (item, page_arrow_get_type ()))
++        return FALSE;
++
++    if (event->type == GDK_BUTTON_RELEASE && gtk_widget_is_sensitive (item))
++        gtk_menu_item_activate (GTK_MENU_ITEM (item));
++    return TRUE;
++}
++
 +static void bound_menu_height (GtkWidget *menu, MenuPlugin *plugin)
 +{
++    g_signal_connect (menu, "button-press-event", G_CALLBACK (page_arrow_button), NULL);
++    g_signal_connect (menu, "button-release-event", G_CALLBACK (page_arrow_button), NULL);
++
 +    GdkDisplay *display = gtk_widget_get_display (plugin->plugin);
 +    GdkWindow *window = gtk_widget_get_window (plugin->plugin);
 +    GdkMonitor *monitor = window ? gdk_display_get_monitor_at_window (display, window) : NULL;
@@ -106,7 +126,7 @@
  static int sys_menu_load_submenu (MenuPlugin* m, MenuCacheDir* dir, GtkWidget* menu, int pos)
  {
      GSList *l, *children;
-@@ -605,6 +704,7 @@
+@@ -605,6 +724,7 @@
                  if (s_count)
                  {   
                      gtk_widget_set_name (mi, "sysmenu");
@@ -114,7 +134,7 @@
                      gtk_menu_item_set_submenu (GTK_MENU_ITEM (mi), sub);
                  }
                  else
-@@ -645,6 +745,7 @@
+@@ -645,6 +765,7 @@
      gtk_container_set_border_width (GTK_CONTAINER (m->menu), 0);
      g_signal_connect (m->menu, "key-press-event", G_CALLBACK (handle_key_presses), m);
      insert_system_menu (m, GTK_MENU (m->menu), -1);
@@ -122,7 +142,7 @@
  
      return TRUE;
  }
-@@ -680,7 +781,7 @@
+@@ -680,7 +801,7 @@
  /* Handler for system config changed message from panel */
  void menu_update_display (MenuPlugin *m)
  {
@@ -131,7 +151,7 @@
      if (m->img)
      {
          gtk_widget_set_size_request (m->img, wrap_icon_size (m) + 2 * m->padding, -1);
-@@ -743,7 +844,7 @@
+@@ -743,7 +864,7 @@
      /* Allocate icon as a child of top level */
      m->img = gtk_image_new ();
      gtk_container_add (GTK_CONTAINER (m->plugin), m->img);
