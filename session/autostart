@@ -24,8 +24,3 @@ fi
 kanshi -c "$config" &
 wf-panel-pi &
 rpd-osk &
-
-pending="$HOME/.config/rpd-arch/first-login"
-if [ -f "$pending" ]; then
-    (piwiz && rm -f -- "$pending") &
-fi

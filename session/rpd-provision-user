@@ -21,6 +21,4 @@ if ! passwd "$username"; then
   printf 'The account is locked. Use passwd %s to finish.\n' "$username" >&2
   exit 1
 fi
-home_dir=$(getent passwd "$username" | cut -d: -f6)
-runuser -u "$username" -- install -Dm600 /dev/null "$home_dir/.config/rpd-arch/first-login"
-printf 'Sign in as %s and choose Raspberry Pi Desktop to open setup.\n' "$username"
+printf 'Sign in as %s and choose Raspberry Pi Desktop. Desktop Setup is available from raspi-config.\n' "$username"

@@ -13,6 +13,6 @@ while choice=$(zenity --list --title='Raspberry Pi Desktop Setup' --height=360 \
             fi
             ;;
         'Default browser') browser-choice ;;
-        'Software updates') lxterminal -e 'sudo pacman -Syu' ;;
+        'Software updates') gui-updater ;;
     esac
 done

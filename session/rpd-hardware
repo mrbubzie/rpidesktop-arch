@@ -14,6 +14,8 @@ END = "# END Raspberry Pi Desktop for Arch settings"
 SETTINGS = {
     "i2c": ("dtparam=i2c_arm=off", "dtparam=i2c_arm=on"),
     "spi": ("dtparam=spi=off", "dtparam=spi=on"),
+    "onewire": (None, "dtoverlay=w1-gpio"),
+    "uart0": ("dtparam=uart0=off", "dtparam=uart0=on"),
     "uart": ("enable_uart=0", "enable_uart=1"),
     "camera-auto-detect": ("camera_auto_detect=0", "camera_auto_detect=1"),
     "display-auto-detect": ("display_auto_detect=0", "display_auto_detect=1"),
@@ -94,11 +96,40 @@ def save_config(path, before, after):
     print(f"Saved {path}. Backup at {backup}. Reboot to apply.")
 
 
+def interface_state(original, selected, setting):
+    if setting in selected:
+        return selected[setting]
+    if setting == "onewire":
+        return "on" if re.search(r"(?m)^[ \t]*dtoverlay[ \t]*=[ \t]*w1-gpio(?:[-,\s]|$)", original) else "off"
+    if setting in {"wifi", "bluetooth"}:
+        overlay = "disable-wifi" if setting == "wifi" else "disable-bt"
+        disabled = re.search(rf"(?m)^[ \t]*dtoverlay[ \t]*=[ \t]*{overlay}(?:[,#\s]|$)", original)
+        return "off" if disabled else "on"
+    patterns = {
+        "spi": r"(?:^|,)\s*spi(?:=([^,]+))?(?=,|$)",
+        "i2c": r"(?:^|,)\s*i2c(?:_arm)?(?:=([^,]+))?(?=,|$)",
+        "uart0": r"(?:^|,)\s*uart0(?:=([^,]+))?(?=,|$)",
+    }
+    firmware_keys = {"uart": "enable_uart", "camera-auto-detect": "camera_auto_detect",
+                     "display-auto-detect": "display_auto_detect"}
+    value = None
+    for line in original.splitlines():
+        key, _, param = line.partition("#")[0].partition("=")
+        if key.strip() == firmware_keys.get(setting):
+            value = param.strip()
+        elif setting in patterns and key.strip() in {"dtparam", "device_tree_param"}:
+            for match in re.finditer(patterns[setting], param.strip(), re.I):
+                value = match[1] or "on"
+    return "on" if value and value.lower().strip() in {"on", "yes", "true", "1"} else "off"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--boot", type=Path, metavar="DIRECTORY")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("show", help="List settings managed by this tool.")
+    getter = sub.add_parser("get", help="Read a firmware interface setting.")
+    getter.add_argument("setting", choices=SETTINGS)
     setter = sub.add_parser("set", help="Add or remove an override.")
     setter.add_argument("setting", choices=SETTINGS)
     setter.add_argument("value", choices=("on", "off", "default"))
@@ -110,6 +141,10 @@ def main():
             print(path)
             for name in SETTINGS:
                 print(f"{name:20s} {selected.get(name, 'default')}")
+            return
+        if args.command == "get":
+            original, selected = parse_config(path.read_text())
+            print(interface_state(original, selected, args.setting))
             return
         if os.geteuid() != 0:
             raise ValueError("Run with sudo to edit the firmware configuration.")
@@ -124,8 +159,15 @@ def main():
             else:
                 # Firmware overlays named outside this block cannot be undone here.
                 overlay = SETTINGS[args.setting][0]
-                if args.value == "on" and overlay.startswith("dtoverlay=") and overlay in original:
+                if args.value == "on" and overlay and overlay.startswith("dtoverlay=") and re.search(
+                        rf"(?m)^[ \t]*dtoverlay[ \t]*=[ \t]*{re.escape(overlay.split('=')[1])}(?:[,#\s]|$)",
+                        original,
+                ):
                     raise ValueError(f"{overlay} is already present outside the managed block.")
+                if args.setting == "onewire" and interface_state(original, {}, "onewire") == "on":
+                    if args.value == "off":
+                        raise ValueError("A 1-Wire overlay is enabled outside the managed block. Edit that overlay to disable it.")
+                    return
                 selected[args.setting] = args.value
             after = format_config(original, selected)
             if after != normalized:
