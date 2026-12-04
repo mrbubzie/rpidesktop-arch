@@ -18,7 +18,14 @@ for binary in rpd-pi-apps labwc wf-panel-pi pcmanfm rpcc pi-greeter rp-prefapps 
   command -v "$binary"
 done
 session=/usr/share/rpd-arch/wayland-sessions/rpd-arch.desktop
-cmp /usr/share/wayland-sessions/rpd-arch.desktop "$session"
+python - /usr/share/wayland-sessions/rpd-arch.desktop "$session" <<'PYTHON'
+from pathlib import Path
+import sys
+
+first, second = map(Path, sys.argv[1:])
+if first.read_bytes() != second.read_bytes():
+    raise SystemExit(f"Wayland session entries differ: {first} and {second}")
+PYTHON
 grep -Fxq 'Exec=/usr/bin/rpd-arch-session' "$session"
 grep -Fxq 'X-LightDM-Session-Type=wayland' "$session"
 test -x /usr/bin/rpd-arch-session
