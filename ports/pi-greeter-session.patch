@@ -81,13 +81,17 @@
      GdkWindow *wd = gtk_widget_get_window (widget);
  
 -    draw_background (cr, default_background_pixbuf, gdk_window_get_width (wd), gdk_window_get_height (wd));
-+    draw_background (cr, user_background_pixbuf ? user_background_pixbuf : default_background_pixbuf, gdk_window_get_width (wd), gdk_window_get_height (wd));
-     return FALSE;
- }
- 
- static void
+-    return FALSE;
+-}
+-
+-static void
 -start_authentication (const gchar *username)
 -{
++    draw_background (cr, user_background_pixbuf ? user_background_pixbuf : default_background_pixbuf, gdk_window_get_width (wd), gdk_window_get_height (wd));
++    return TRUE;
++}
++
++static void
 +start_authentication (const gchar *requested_user)
 +{
 +    g_autofree gchar *username = g_strdup (requested_user ? requested_user : "*other");
@@ -146,7 +150,39 @@
      /* Reset to default screensaver values */
      if (!wayland && lightdm_greeter_get_lock_hint (greeter))
          XSetScreenSaver(gdk_x11_display_get_xdisplay(gdk_display_get_default ()), timeout, interval, prefer_blanking, allow_exposures);        
-@@ -1260,10 +1292,10 @@
+@@ -1069,6 +1101,9 @@
+         g_free (value);
+     }
+ 
++    if (!default_background_pixbuf)
++        default_background_pixbuf = gdk_pixbuf_new_from_file ("/usr/share/rpd-wallpaper/sunrise.jpg", NULL);
++
+     /* Get display mode */
+     value = g_key_file_get_value (config, "greeter", "wallpaper_mode", NULL);
+     if (value)
+@@ -1077,7 +1112,7 @@
+         wp_mode = g_strdup (value);
+         g_free (value);
+     }
+-    else wp_mode = g_strdup ("color");
++    else wp_mode = g_strdup ("crop");
+ 
+     /* Set GTK+ settings */
+     value = g_key_file_get_value (config, "greeter", "gtk-theme-name", NULL);
+@@ -1236,9 +1271,11 @@
+             gtk_layer_set_anchor (bg_window[monitor], GTK_LAYER_SHELL_EDGE_RIGHT, TRUE);
+         }
+ 
+-        gtk_widget_show (GTK_WIDGET (bg_window[monitor]));
+         gtk_window_set_decorated (bg_window[monitor], FALSE);
+         g_signal_connect (G_OBJECT (bg_window[monitor]), "draw", G_CALLBACK (background_window_draw), NULL);
++        gtk_widget_show (GTK_WIDGET (bg_window[monitor]));
++        if (!wayland)
++            gdk_window_lower (gtk_widget_get_window (GTK_WIDGET (bg_window[monitor])));
+         gtk_widget_queue_draw (GTK_WIDGET (bg_window[monitor]));
+     }
+ 
+@@ -1260,10 +1297,10 @@
      gint monitor;
  
      gtk_widget_destroy (GTK_WIDGET (login_window));
@@ -161,7 +197,7 @@
      }
      draw_windows ();
  }
-@@ -1327,10 +1359,11 @@
+@@ -1327,10 +1364,11 @@
  
      draw_windows ();
  
