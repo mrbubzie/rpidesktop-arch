@@ -17,7 +17,11 @@ pacman --disable-sandbox-filesystem --config /tmp/pacman-rpd.conf -Syyuu --neede
 for binary in rpd-pi-apps labwc wf-panel-pi pcmanfm rpcc pi-greeter rp-prefapps thonny rpicam-hello rpi-connect pi-packages gui-updater rp-bookshelf piclone raspi-config rpd-setup-launcher rpd-provision-user rpd-chromium checkupdates whiptail fakeroot rpd-system-upgrade rpd-bluetooth; do
   command -v "$binary"
 done
-test -r /usr/share/wayland-sessions/rpd-arch.desktop
+session=/usr/share/rpd-arch/wayland-sessions/rpd-arch.desktop
+cmp /usr/share/wayland-sessions/rpd-arch.desktop "$session"
+grep -Fxq 'Exec=/usr/bin/rpd-arch-session' "$session"
+grep -Fxq 'X-LightDM-Session-Type=wayland' "$session"
+test -x /usr/bin/rpd-arch-session
 test -x /usr/libexec/rpd-mate-authentication-agent
 test -r /usr/lib/rpd-l10n/fr/LC_MESSAGES/mate-polkit.mo
 grep -aqF /usr/lib/rpd-l10n /usr/libexec/rpd-mate-authentication-agent
@@ -29,7 +33,23 @@ test -x /usr/bin/rpd-osk
 test -r /usr/lib/systemd/user/rpd-osk.service
 grep -aqF "On-screen keyboard" /usr/lib/aarch64-linux-gnu/rpcc/librpcc_pipanel.so
 test -r /usr/share/pi-greeter/pi-greeter.glade
+lightdm_config=$(lightdm --show-config)
+grep -Fq 'sessions-directory=/usr/share/rpd-arch/wayland-sessions:' <<< "$lightdm_config"
+grep -Eq 'greeter-session=pi-greeter-x$' <<< "$lightdm_config"
+grep -Eq 'greeters-directory=.*:/usr/share/xgreeters$' <<< "$lightdm_config"
+grep -Fxq 'Exec=/usr/bin/pi-greeter' /usr/share/xgreeters/pi-greeter-x.desktop
 grep -Fxq 'xserver-share=false' /etc/lightdm/lightdm.conf.d/60-rpd-arch.conf
+update-mime-database /usr/share/mime
+gdk-pixbuf-query-loaders --update-cache
+glib-compile-schemas /usr/share/glib-2.0/schemas
+if ! gsettings list-schemas | grep -Fx 'org.gnome.desktop.interface' >/dev/null; then
+  echo 'GSettings could not load the desktop interface schema after rebuilding the cache.' >&2
+  exit 1
+fi
+# The Pi runs the full decode as lightdm. The offline Docker verifier checks
+# format detection without relying on nested sandbox support for Glycin.
+gio info -a standard::content-type /usr/share/icons/Adwaita/scalable/status/image-missing.svg \
+  | grep -Fq 'standard::content-type: image/svg+xml'
 grep -aqF 'rpd-wallpaper.jpg' /usr/bin/pi-greeter
 if grep -aqF 'hostname -I' /usr/bin/rp-prefapps; then
   echo 'Recommended Software still uses the Raspberry Pi OS network probe.' >&2
@@ -69,8 +89,18 @@ grep -aqF 'test -x /usr/bin/rpi-connect' /usr/lib/aarch64-linux-gnu/wf-panel-pi/
 test -r /usr/share/applications/rpd-system-updates.desktop
 test -r /usr/share/gui-updater/gui-updater.ui
 test "$(fakeroot -- id -u)" = 0
-python -c 'import gi; gi.require_version("Gdk", "3.0"); from gi.repository import Gdk, GLib' 
+python -c 'import gi; gi.require_version("Gdk", "3.0"); from gi.repository import Gdk, GLib'
 test -r /usr/share/wf-panel-pi/ui/lxplug-updater.ui
+python - <<'PYTHON'
+from pathlib import Path
+from xml.etree import ElementTree
+
+for path in sorted(Path("/usr/share/wf-panel-pi/ui").glob("*.ui")):
+    try:
+        ElementTree.parse(path)
+    except ElementTree.ParseError as error:
+        raise SystemExit(f"{path}: {error}") from error
+PYTHON
 grep -aqF /usr/bin/pacman /usr/bin/gui-updater
 grep -aqF /usr/bin/checkupdates /usr/lib/aarch64-linux-gnu/wf-panel-pi/libupdater.so
 grep -aqF /usr/bin/gui-updater /usr/lib/aarch64-linux-gnu/wf-panel-pi/libupdater.so

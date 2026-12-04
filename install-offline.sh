@@ -35,3 +35,26 @@ SigLevel = PackageOptional DatabaseOptional
 Server = file://$bundle/repo
 CONFIG
 pacman --config "$config" -Sy --needed rpd-arch
+
+# Refresh image metadata even if pacman skips the installed desktop package.
+update-mime-database /usr/share/mime
+gdk-pixbuf-query-loaders --update-cache
+glib-compile-schemas /usr/share/glib-2.0/schemas
+if ! gsettings list-schemas | grep -Fx 'org.gnome.desktop.interface' >/dev/null; then
+  echo 'GSettings could not load the desktop interface schema after rebuilding the cache.' >&2
+  exit 1
+fi
+if ! runuser -u lightdm -- /usr/bin/python - <<'PYTHON'
+import gi
+
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf
+
+icon = "/usr/share/icons/Adwaita/scalable/status/image-missing.svg"
+GdkPixbuf.Pixbuf.new_from_file_at_scale(icon, 32, 32, True)
+PYTHON
+then
+  echo 'Package installation completed, but the LightDM user could not decode the GTK fallback icon.' >&2
+  exit 1
+fi
+echo 'LightDM GTK fallback icon decoded successfully.'

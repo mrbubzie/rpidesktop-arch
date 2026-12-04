@@ -181,6 +181,11 @@ def install_session(root):
         shutil.copyfile(KIT / "session" / name, target)
         target.chmod(0o755 if location.startswith("usr/bin/") or name == "autostart" else 0o644)
 
+    lightdm_sessions = root / "usr/share/rpd-arch/wayland-sessions"
+    lightdm_sessions.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(root / "usr/share/wayland-sessions/rpd-arch.desktop",
+                    lightdm_sessions / "rpd-arch.desktop")
+
     # These desktop IDs otherwise expose X11 or another compositor's tools in this session.
     overrides = root / "usr/share/rpd-arch/applications"
     overrides.mkdir(parents=True, exist_ok=True)
@@ -219,7 +224,6 @@ def install_session(root):
         shutil.copyfile(source, target)
 
     replacements = {
-        "usr/share/xgreeters/pi-greeter-x.desktop": {"/usr/sbin/pi-greeter": "/usr/bin/pi-greeter"},
         "etc/lightdm/pi-greeter.conf": {"/usr/share/rpd-wallpaper/RPiSystem.png":
                                       "/usr/share/rpd-wallpaper/sunrise.jpg",
                                       "/usr/share/raspberrypi-artwork/raspberry-pi-logo.png":
@@ -238,7 +242,14 @@ def install_session(root):
             text = text.replace(before, after)
         path.write_text(text)
 
-    (root / "usr/share/xgreeters/pi-greeter-labwc.desktop").unlink(missing_ok=True)
+    greeters = root / "usr/share/xgreeters"
+    greeters.mkdir(parents=True, exist_ok=True)
+    (greeters / "pi-greeter-x.desktop").write_text(
+        "[Desktop Entry]\nType=Application\nName=Raspberry Pi Greeter\n"
+        "Exec=/usr/bin/pi-greeter\n",
+        encoding="utf-8",
+    )
+    (greeters / "pi-greeter-labwc.desktop").unlink(missing_ok=True)
     (root / "usr/bin/lp-connection-editor").symlink_to("nm-connection-editor")
     bookmarks = BrowserBookmarks()
     bookmarks.feed((root / "etc/chromium/bookmarks.html").read_text())

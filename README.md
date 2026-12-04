@@ -96,6 +96,18 @@ cd rpd-arch-offline
 sudo ./install-offline.sh
 ```
 
+Release 29 registers the Wayland session with LightDM using a dedicated search
+path. If you used the temporary session registration, disable
+`/etc/lightdm/lightdm.conf.d/91-rpd-session-path.conf` after upgrading to test
+the packaged entry.
+
+The installer refreshes the MIME and image loader caches and checks that the
+LightDM user can decode GTK's fallback SVG before the installer reports success.
+If you used the temporary greeter registration while troubleshooting release 27,
+remove `/etc/lightdm/lightdm.conf.d/90-rpd-greeter-local.conf` and any active
+`/etc/lightdm/lightdm.conf.d/95-rpd-greeter-test.conf` after upgrading so LightDM
+uses the packaged Raspberry Pi greeter entry.
+
 If a display manager already offers Wayland sessions, log out and select
 **Raspberry Pi Desktop**. To use LightDM on a machine without another active
 display manager, enable it and reboot.
@@ -209,7 +221,7 @@ Upstream references:
 ### Taskbar, dock and on-screen keyboard
 
 Select **Control Centre → Defaults → Taskbar / Dock** for a transparent top
-taskbar, visible top-left launchers and top-right status icons, and a bottom dock.
+taskbar with status icons on the right, an empty top-left area, and a bottom dock.
 This style keeps the desktop icons visible. If your previous installation is already set to
 Taskbar / Dock, switch to Taskbar and back once to apply the updated layout.
 The separate **Dock** style places the controls in the dock.
