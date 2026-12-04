@@ -14,10 +14,14 @@ Server = file://$bundle/repo
 CONFIG
 pacman --disable-sandbox-filesystem --config /tmp/pacman-rpd.conf -Syyuu --needed --noconfirm base rpd-arch
 
-for binary in labwc wf-panel-pi pcmanfm rpcc pi-greeter rp-prefapps thonny rpicam-hello rpi-connect pi-packages gui-updater rp-bookshelf piclone raspi-config rpd-provision-user rpd-chromium checkupdates rpd-system-upgrade lxqt-policykit-agent; do
+for binary in labwc wf-panel-pi pcmanfm rpcc pi-greeter rp-prefapps thonny rpicam-hello rpi-connect pi-packages gui-updater rp-bookshelf piclone raspi-config rpd-provision-user rpd-chromium checkupdates rpd-system-upgrade; do
   command -v "$binary"
 done
 test -r /usr/share/wayland-sessions/rpd-arch.desktop
+test -x /usr/libexec/polkit-mate-authentication-agent-1
+test -x /usr/bin/rpd-osk
+test -r /usr/lib/systemd/user/rpd-osk.service
+grep -aqF "On-screen keyboard" /usr/lib/aarch64-linux-gnu/rpcc/librpcc_pipanel.so
 test -r /usr/share/pi-greeter/pi-greeter.glade
 grep -Fxq 'xserver-share=false' /etc/lightdm/lightdm.conf.d/60-rpd-arch.conf
 grep -aqF 'rpd-wallpaper.jpg' /usr/bin/pi-greeter

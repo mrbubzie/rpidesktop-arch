@@ -127,7 +127,7 @@ transaction before confirming.
 
 ## Small screens and desktop upgrades
 
-After installing release 15, reboot once so LightDM starts with the new
+After installing release 16, reboot once so LightDM starts with the new
 greeter configuration. Select **Raspberry Pi Desktop** at sign-in.
 
 The greeter shows the selected account's desktop wallpaper after that account
@@ -205,3 +205,24 @@ Upstream references:
 - [Raspberry Pi OS downloads](https://www.raspberrypi.com/software/operating-systems/)
 - [Raspberry Pi Desktop package groups](https://github.com/raspberrypi-ui/rpd-metas/blob/master/debian/control)
 - [Raspberry Pi signed package archive](https://archive.raspberrypi.com/debian/dists/trixie/)
+
+### Taskbar, dock and on-screen keyboard
+
+Select **Control Centre → Defaults → Taskbar / Dock** to keep a visible top
+taskbar and a bottom dock. If your previous installation is already set to
+Taskbar / Dock, switch to Taskbar and back once to apply the updated layout.
+The separate **Dock** style places the controls in the dock.
+
+Use **Control Centre → Desktop → On-screen keyboard** to select **Enabled
+always**, **Touchscreen only** or **Disabled**. Touchscreen detection uses
+udev's input device classification when the session starts or the setting
+changes. When Squeekboard is running, use its taskbar or dock icon to toggle
+visibility manually. The setting applies to the logged-in Wayland desktop.
+
+### Desktop authentication
+
+Fix 18 starts Raspberry Pi's own GTK MATE PolicyKit agent, version
+`1.26.1-3+rpt3` from the Raspberry Pi Bookworm archive. The build includes
+the original agent and translations and starts it from the labwc session.
+Sign out and back in after upgrading to load it. It uses the desktop GTK
+theme and controls how eligible account names are displayed.

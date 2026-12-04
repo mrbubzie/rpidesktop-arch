@@ -153,6 +153,8 @@ def install_session(root):
         "rpd-system-upgrade": "usr/bin/rpd-system-upgrade",
         "rpd-system-updates.desktop": "usr/share/applications/rpd-system-updates.desktop",
         "rpd-keyboard-layout": "usr/bin/rpd-keyboard-layout",
+        "rpd-osk": "usr/bin/rpd-osk",
+        "rpd-osk.service": "usr/lib/systemd/user/rpd-osk.service",
         "rpd-desktop": "usr/bin/rpd-desktop",
         "lxsession-desktop.conf": "etc/xdg/lxsession/rpd-x/desktop.conf",
         "desktop-items-0.conf": "etc/xdg/pcmanfm/default/desktop-items-0.conf",

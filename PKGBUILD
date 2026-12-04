@@ -1,6 +1,6 @@
 pkgname=rpd-arch
 pkgver=2026.12.03
-pkgrel=15
+pkgrel=18
 pkgdesc='Raspberry Pi OS Trixie Wayland desktop adapted for Arch Linux ARM'
 arch=('aarch64')
 url='https://github.com/raspberrypi-ui/rpd-metas'
@@ -11,6 +11,9 @@ provides=('pcmanfm' 'rpi-connect' 'thonny' 'rpicam-apps')
 options=('!strip' '!debug')
 makedepends=('boost' 'meson' 'ninja' 'python-yaml' 'python-ply' 'python-jinja' 'python-installer' 'python-build' 'python-wheel' 'pybind11' 'patchelf')
 source=(
+  'https://archive.raspberrypi.com/debian/pool/main/m/mate-polkit/mate-polkit_1.26.1-3+rpt3_arm64.deb'
+  'https://archive.raspberrypi.com/debian/pool/main/m/mate-polkit/mate-polkit-common_1.26.1-3+rpt3_all.deb'
+  'https://archive.raspberrypi.com/debian/pool/main/p/pipanel/pipanel_2.28.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/p/pi-greeter/pi-greeter_1.3.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/r/rp-prefapps/rp-prefapps_1.22.tar.xz'
   'https://archive.raspberrypi.com/debian/pool/main/p/pplug-menu/pplug-menu_1.27.tar.xz'
@@ -27,8 +30,11 @@ source=(
   'https://files.pythonhosted.org/packages/a7/36/4cc31f6a19e1894a98b8405179c590e8e223e0bcbeb1fa13ccb1bcfb45d9/simplejpeg-1.10.1-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl'
   'https://files.pythonhosted.org/packages/c0/65/2670c465c8a63a23eb3a5e5547262e247e1aa2d3889a0a6781da9109d5f7/pidng-4.0.9.tar.gz'
 )
-noextract=('thonny-5.0.1-py3-none-any.whl' 'simplejpeg-1.10.1-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl')
+noextract=('mate-polkit_1.26.1-3+rpt3_arm64.deb' 'mate-polkit-common_1.26.1-3+rpt3_all.deb' 'thonny-5.0.1-py3-none-any.whl' 'simplejpeg-1.10.1-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl')
 sha256sums=(
+  '392796c0645ac6c58632e1268359f9f9442a4e5b6fdced164bfd65657525ddcb'
+  '7cf1d4e58115fe6cffff0f5c771d1fdca6f5204b3fda3f4f6682a10b105e7dd0'
+  '7b9c36974d3e8b817091d673ffbdfa0c3dd2e4ab4a54a2d77beca2085a6bb532'
   '9d8b3a81f20ea1dfc7960056cdd783e1ac77da0f002deacb2d50f214b3c50119'
   'bbd8665cf621f7f77433799d27ff11fecd66138f0559806bdea2cd633ab5ce14'
   '90e3e42ef5f7da9ac1229288330dba4d1482e214238d93aa62424cb6a46face9'
@@ -60,6 +66,7 @@ backup=(
 )
 
 prepare() {
+  patch --directory="$srcdir/appset" --strip=1 < "$startdir/ports/pipanel-dock-osk.patch"
   patch --directory="$srcdir/pi-greeter" --strip=1 < "$startdir/ports/pi-greeter-session.patch"
   patch --directory="$srcdir/rp-prefapps" --strip=1 < "$startdir/ports/arch-prefapps.patch"
   patch --directory="$srcdir/pplug-menu" --strip=1 < "$startdir/ports/classic-menu-overflow.patch"
@@ -79,6 +86,10 @@ build() {
 
   meson setup --wrap-mode=nodownload --prefix=/usr "$srcdir/prefapps-build" "$srcdir/rp-prefapps"
   meson compile -C "$srcdir/prefapps-build" rp-prefapps
+
+  meson setup --wrap-mode=nodownload --prefix=/usr --libdir=lib/aarch64-linux-gnu \
+    "$srcdir/pipanel-build" "$srcdir/appset"
+  meson compile -C "$srcdir/pipanel-build" rpcc_pipanel
 
   local updater_src="$srcdir/pplug-updater/src"
   local panel_headers="$srcdir/wf-panel-pi/src/wf-panel-pi"
@@ -138,7 +149,20 @@ build() {
 }
 
 package() {
+  # Use the stock Raspberry Pi agent and translations. labwc starts it from the
+  # session autostart, so the Debian XDG launcher is unnecessary here.
+  local mate_payload="$srcdir/mate-polkit-payload"
+  dpkg-deb -x "$srcdir/mate-polkit_1.26.1-3+rpt3_arm64.deb" "$mate_payload"
+  dpkg-deb -x "$srcdir/mate-polkit-common_1.26.1-3+rpt3_all.deb" "$mate_payload"
+  install -Dm755 "$mate_payload/usr/libexec/polkit-mate-authentication-agent-1" \
+    "$pkgdir/usr/libexec/polkit-mate-authentication-agent-1"
+  install -d "$pkgdir/usr/share/locale"
+  cp -a "$mate_payload/usr/share/locale/." "$pkgdir/usr/share/locale/"
+  install -Dm644 "$mate_payload/usr/share/doc/mate-polkit/copyright" \
+    "$pkgdir/usr/share/licenses/rpd-arch/mate-polkit"
   cp -a "$startdir/staged/." "$srcdir/camera-image/." "$pkgdir/"
+  install -m755 "$srcdir/pipanel-build/src/librpcc_pipanel.so" \
+    "$pkgdir/usr/lib/aarch64-linux-gnu/rpcc/librpcc_pipanel.so"
   install -m755 "$srcdir/pi-greeter-arch" "$pkgdir/usr/bin/pi-greeter"
   install -m755 "$srcdir/prefapps-build/src/rp-prefapps" "$pkgdir/usr/bin/rp-prefapps"
   install -m755 "$srcdir/libsmenu.so" "$pkgdir/usr/lib/aarch64-linux-gnu/wf-panel-pi/libsmenu.so"

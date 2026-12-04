@@ -9,7 +9,7 @@ libnma gcr-4 libsecret libpulse networkmanager nm-connection-editor
 adwaita-icon-theme-legacy noto-fonts ttf-liberation
 dconf gsettings-desktop-schemas procps-ng util-linux libinput xmlstarlet
 # Desktop system integration
-lxqt-policykit gnome-keyring gvfs gvfs-smb gvfs-nfs gvfs-mtp gvfs-gphoto2
+polkit accountsservice gnome-keyring gvfs gvfs-smb gvfs-nfs gvfs-mtp gvfs-gphoto2
 pipewire pipewire-audio pipewire-pulse pipewire-alsa pipewire-jack wireplumber
 bluez bluez-utils wpa_supplicant iw wireless-regdb linux-firmware-broadcom nfs-utils
 brightnessctl qt5ct qt6ct xdg-utils
